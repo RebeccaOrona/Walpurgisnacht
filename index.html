@@ -1,0 +1,1907 @@
+<!doctype html>
+<html lang="es" class="curtain-locked">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0d0b0e" />
+    <meta
+      name="description"
+      content="Carta en la noche de Walpurgis: un viaje visual del fuego a la calma y de la calma a la gema del alma."
+    />
+    <title>Carta en la noche de Walpurgis</title>
+
+    <!-- Las animaciones se fuerzan por defecto aunque el navegador pida movimiento reducido.
+         Con ?animaciones=0 se respeta la preferencia del sistema. -->
+    <script>
+      try {
+        if (
+          new URLSearchParams(window.location.search).get("animaciones") !== "0"
+        ) {
+          document.documentElement.classList.add("force-motion");
+        }
+      } catch (error) {
+        document.documentElement.classList.add("force-motion");
+      }
+    </script>
+
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0b0e'/%3E%3Cpath d='M32 6c2.4 12.8 8.8 19.2 22 22-13.2 2.8-19.6 9.2-22 22-2.4-12.8-8.8-19.2-22-22 13.2-2.8 19.6-9.2 22-22z' fill='%23f39a5c'/%3E%3C/svg%3E"
+    />
+
+    <!-- Tipografías: Cinzel (titulares góticos), Cormorant Garamond (lectura poética), Pinyon Script (firma) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Pinyon+Script&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="style.css" />
+
+    <!-- Respaldo sin JavaScript: sin HUD fijo y con fondos estáticos por capítulo (crepúsculo y amanecer) -->
+    <noscript>
+      <style>
+        .curtain {
+          display: none !important;
+        }
+        html.curtain-locked,
+        html.curtain-locked body {
+          overflow: auto !important;
+        }
+        .topbar,
+        .rail,
+        .progress {
+          display: none !important;
+        }
+        .chapter--descent {
+          background: linear-gradient(
+            180deg,
+            #141226 0%,
+            #241633 38%,
+            #3a2347 68%,
+            #5a3558 100%
+          );
+        }
+        .chapter--dawn {
+          background: linear-gradient(
+            180deg,
+            #fffbf8 0%,
+            #fdeef1 45%,
+            #f8d9e6 100%
+          );
+        }
+        .chapter--dawn .beat__inner {
+          color: #4a253c;
+          text-shadow: none;
+        }
+        .chapter--dawn .beat__inner::before {
+          display: none;
+        }
+        .chapter--dawn .beat__salute,
+        .chapter--dawn .beat__turn {
+          color: #a43064;
+          border-color: rgba(170, 65, 115, 0.3);
+        }
+      </style>
+    </noscript>
+
+    <!-- GSAP + ScrollTrigger (CDN). app.js tiene un modo de respaldo si el CDN no carga. -->
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"
+    ></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar a la carta</a>
+
+    <!-- ============================================================
+       TELÓN DE APERTURA (se muestra en cada visita)
+       Terciopelo azul indigo en los paños laterales, puntilla pasacintas
+       con cinta blanca y panel central de crochet calado en algodón crudo.
+       ============================================================ -->
+    <div
+      class="curtain"
+      id="curtain"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="curtainTitle"
+      aria-describedby="curtainHint"
+    >
+      <svg
+        class="curtain__defs"
+        width="0"
+        height="0"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <defs>
+          <!-- Flor principal del crochet: ocho pétalos de punto grueso y centro calado -->
+          <g id="ctFlower">
+            <g
+              fill="#eee4d2"
+              stroke="#c8b696"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+            >
+              <path
+                id="ctPetal"
+                d="M0 -11 C-11 -19 -14 -33 0 -43 C14 -33 11 -19 0 -11Z"
+              />
+              <use href="#ctPetal" transform="rotate(45)" />
+              <use href="#ctPetal" transform="rotate(90)" />
+              <use href="#ctPetal" transform="rotate(135)" />
+              <use href="#ctPetal" transform="rotate(180)" />
+              <use href="#ctPetal" transform="rotate(225)" />
+              <use href="#ctPetal" transform="rotate(270)" />
+              <use href="#ctPetal" transform="rotate(315)" />
+            </g>
+            <g
+              fill="none"
+              stroke="#fbf5ea"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              opacity=".9"
+            >
+              <path id="ctPetalLight" d="M0 -18 C-4.5 -24 -4.5 -32 0 -37" />
+              <use href="#ctPetalLight" transform="rotate(45)" />
+              <use href="#ctPetalLight" transform="rotate(90)" />
+              <use href="#ctPetalLight" transform="rotate(135)" />
+              <use href="#ctPetalLight" transform="rotate(180)" />
+              <use href="#ctPetalLight" transform="rotate(225)" />
+              <use href="#ctPetalLight" transform="rotate(270)" />
+              <use href="#ctPetalLight" transform="rotate(315)" />
+            </g>
+            <g
+              fill="none"
+              stroke="#c8b696"
+              stroke-width="1.1"
+              stroke-linecap="round"
+              opacity=".9"
+            >
+              <path
+                id="ctPetalStitch"
+                d="M-5 -25 C-2 -28 2 -28 5 -25 M-6 -31 C-2 -34 2 -34 6 -31"
+              />
+              <use href="#ctPetalStitch" transform="rotate(45)" />
+              <use href="#ctPetalStitch" transform="rotate(90)" />
+              <use href="#ctPetalStitch" transform="rotate(135)" />
+              <use href="#ctPetalStitch" transform="rotate(180)" />
+              <use href="#ctPetalStitch" transform="rotate(225)" />
+              <use href="#ctPetalStitch" transform="rotate(270)" />
+              <use href="#ctPetalStitch" transform="rotate(315)" />
+            </g>
+            <circle
+              r="10.8"
+              fill="#e3d5be"
+              stroke="#bda989"
+              stroke-width="1.8"
+            />
+            <circle
+              r="7.2"
+              fill="none"
+              stroke="#cbb99c"
+              stroke-width="1.1"
+              stroke-dasharray="1.4 3.4"
+            />
+            <circle r="3.8" fill="#0a193f" fill-opacity=".82" />
+            <g fill="#fbf5ea" stroke="#bfab8b" stroke-width=".7">
+              <circle id="ctFlowerDot" cx="0" cy="-13" r="2.1" />
+              <use href="#ctFlowerDot" transform="rotate(45)" />
+              <use href="#ctFlowerDot" transform="rotate(90)" />
+              <use href="#ctFlowerDot" transform="rotate(135)" />
+              <use href="#ctFlowerDot" transform="rotate(180)" />
+              <use href="#ctFlowerDot" transform="rotate(225)" />
+              <use href="#ctFlowerDot" transform="rotate(270)" />
+              <use href="#ctFlowerDot" transform="rotate(315)" />
+            </g>
+          </g>
+
+          <!-- Hoja alargada de crochet -->
+          <g id="ctLeaf">
+            <path
+              d="M0 1 C-11 9 -12 22 0 32 C12 22 11 9 0 1Z"
+              fill="#eae0cd"
+              stroke="#c5b291"
+              stroke-width="1.5"
+            />
+            <path
+              d="M0 5 V27 M0 12 L-5 17 M0 17 L5 22 M0 21 L-4 25"
+              fill="none"
+              stroke="#c5b291"
+              stroke-width="1.2"
+              stroke-linecap="round"
+            />
+          </g>
+
+          <!-- Florecilla de relleno -->
+          <g id="ctBud">
+            <g fill="#eee4d2" stroke="#c8b696" stroke-width="1.2">
+              <ellipse id="ctBudPetal" cx="0" cy="-6.5" rx="3.4" ry="6" />
+              <use href="#ctBudPetal" transform="rotate(90)" />
+              <use href="#ctBudPetal" transform="rotate(180)" />
+              <use href="#ctBudPetal" transform="rotate(270)" />
+            </g>
+            <circle r="3" fill="#e3d5be" stroke="#bda989" stroke-width="1" />
+            <circle r="1.4" fill="#0a193f" fill-opacity=".8" />
+          </g>
+
+          <!-- Trama de crochet: flores, hojas, cadenetas y calados -->
+          <pattern
+            id="ctCrochetFloral"
+            width="156"
+            height="156"
+            patternUnits="userSpaceOnUse"
+          >
+            <rect width="156" height="156" fill="#e9dfce" fill-opacity=".15" />
+            <g
+              fill="none"
+              stroke="#e3d5be"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-dasharray=".5 7.5"
+              opacity=".9"
+            >
+              <path d="M78 0 L156 78 L78 156 L0 78 Z" />
+              <path
+                d="M39 0 L0 39 M117 0 L156 39 M0 117 L39 156 M117 156 L156 117"
+              />
+            </g>
+            <g
+              fill="none"
+              stroke="#d8c8ae"
+              stroke-width="1.2"
+              stroke-dasharray="2 5"
+              opacity=".75"
+            >
+              <path d="M0 39 L39 0 L78 39 L117 0 L156 39" />
+              <path d="M0 117 L39 156 L78 117 L117 156 L156 117" />
+            </g>
+            <use href="#ctLeaf" transform="translate(78 4)" />
+            <use href="#ctLeaf" transform="translate(78 152) rotate(180)" />
+            <use href="#ctLeaf" transform="translate(4 78) rotate(-90)" />
+            <use href="#ctLeaf" transform="translate(152 78) rotate(90)" />
+            <use href="#ctBud" transform="translate(19 47)" />
+            <use href="#ctBud" transform="translate(137 47) rotate(90)" />
+            <use href="#ctBud" transform="translate(137 109) rotate(180)" />
+            <use href="#ctBud" transform="translate(19 109) rotate(270)" />
+            <use href="#ctFlower" transform="translate(78 78)" />
+            <use href="#ctFlower" transform="translate(0 0) scale(.94)" />
+            <use href="#ctFlower" transform="translate(156 0) scale(.94)" />
+            <use href="#ctFlower" transform="translate(0 156) scale(.94)" />
+            <use href="#ctFlower" transform="translate(156 156) scale(.94)" />
+          </pattern>
+
+          <!-- Borde en pico del crochet sobre el terciopelo -->
+          <pattern
+            id="ctPicotOuter"
+            width="26"
+            height="28"
+            patternUnits="userSpaceOnUse"
+          >
+            <path
+              d="M26 0 L3 14 L26 28 Z"
+              fill="#ede3d1"
+              stroke="#c5b291"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M24 4 L10 14 L24 24"
+              fill="none"
+              stroke="#fbf5e9"
+              stroke-width="1.1"
+              stroke-linecap="round"
+            />
+            <circle cx="18" cy="14" r="3" fill="#0a193f" fill-opacity=".82" />
+          </pattern>
+
+          <!-- Picot pequeño en la unión central -->
+          <pattern
+            id="ctPicotCenter"
+            width="12"
+            height="16"
+            patternUnits="userSpaceOnUse"
+          >
+            <path
+              d="M0 1 Q11 8 0 15"
+              fill="#ede3d1"
+              stroke="#c5b291"
+              stroke-width="1.6"
+              stroke-linejoin="round"
+            />
+            <circle cx="4.5" cy="8" r="1.5" fill="#0a193f" fill-opacity=".75" />
+          </pattern>
+
+          <!-- Roseta floral de la puntilla pasacintas -->
+          <g id="ctRosette">
+            <g fill="#fcf9f2" stroke="#b9a587" stroke-width="1.1">
+              <ellipse id="ctLacePetal" cx="0" cy="-6.1" rx="2.7" ry="4.7" />
+              <use href="#ctLacePetal" transform="rotate(45)" />
+              <use href="#ctLacePetal" transform="rotate(90)" />
+              <use href="#ctLacePetal" transform="rotate(135)" />
+              <use href="#ctLacePetal" transform="rotate(180)" />
+              <use href="#ctLacePetal" transform="rotate(225)" />
+              <use href="#ctLacePetal" transform="rotate(270)" />
+              <use href="#ctLacePetal" transform="rotate(315)" />
+            </g>
+            <g
+              fill="none"
+              stroke="#d2c2a8"
+              stroke-width=".75"
+              stroke-linecap="round"
+            >
+              <path id="ctLaceVein" d="M0 -3.6 V-8.2" />
+              <use href="#ctLaceVein" transform="rotate(45)" />
+              <use href="#ctLaceVein" transform="rotate(90)" />
+              <use href="#ctLaceVein" transform="rotate(135)" />
+              <use href="#ctLaceVein" transform="rotate(180)" />
+              <use href="#ctLaceVein" transform="rotate(225)" />
+              <use href="#ctLaceVein" transform="rotate(270)" />
+              <use href="#ctLaceVein" transform="rotate(315)" />
+            </g>
+            <circle
+              r="2.7"
+              fill="#eadbc2"
+              stroke="#b19b7b"
+              stroke-width=".95"
+            />
+            <circle r="1" fill="#998263" />
+            <circle
+              r="11.6"
+              fill="none"
+              stroke="#c4b295"
+              stroke-width="1"
+              stroke-dasharray="1.2 3.9"
+            />
+            <g fill="#fcf9f2" stroke="#b9a587" stroke-width=".6">
+              <circle id="ctLaceDot" cx="0" cy="-11.6" r="1.25" />
+              <use href="#ctLaceDot" transform="rotate(45)" />
+              <use href="#ctLaceDot" transform="rotate(90)" />
+              <use href="#ctLaceDot" transform="rotate(135)" />
+              <use href="#ctLaceDot" transform="rotate(180)" />
+              <use href="#ctLaceDot" transform="rotate(225)" />
+              <use href="#ctLaceDot" transform="rotate(270)" />
+              <use href="#ctLaceDot" transform="rotate(315)" />
+            </g>
+          </g>
+
+          <!-- Puntilla de nailon con motivos florales y ojales para la cinta -->
+          <pattern
+            id="ctLaceBand"
+            width="104"
+            height="64"
+            patternUnits="userSpaceOnUse"
+          >
+            <rect width="104" height="64" fill="#f0e8da" />
+            <g stroke="#d5c8b4" stroke-width=".55" opacity=".7">
+              <path
+                d="M0 5H104M0 11H104M0 17H104M0 23H104M0 29H104M0 35H104M0 41H104M0 47H104M0 53H104M0 59H104"
+              />
+              <path
+                d="M5 0V64M11 0V64M17 0V64M23 0V64M29 0V64M35 0V64M41 0V64M47 0V64M53 0V64M59 0V64M65 0V64M71 0V64M77 0V64M83 0V64M89 0V64M95 0V64M101 0V64"
+              />
+            </g>
+            <path
+              d="M0 3 H104 M0 61 H104"
+              fill="none"
+              stroke="#bda989"
+              stroke-width="1"
+              stroke-dasharray="2 2"
+              opacity=".8"
+            />
+            <g
+              fill="none"
+              stroke="#c7b69b"
+              stroke-width="1.2"
+              stroke-linecap="round"
+            >
+              <path d="M66 11 C70 6 86 6 90 11 M78 6.5 V15" />
+              <path d="M14 53 C18 48 34 48 38 53 M26 48.5 V57" />
+              <path d="M8 22 C4 24 4 30 8 32 M96 32 C100 30 100 24 96 22" />
+              <path d="M8 42 C4 44 4 50 8 52 M96 52 C100 50 100 44 96 42" />
+            </g>
+            <use href="#ctRosette" transform="translate(26 16) scale(.8)" />
+            <use href="#ctRosette" transform="translate(78 48) scale(.8)" />
+            <g fill="#0a193f" fill-opacity=".58">
+              <circle cx="78" cy="22.5" r="2.5" />
+              <circle cx="69" cy="24" r="1.25" />
+              <circle cx="87" cy="24" r="1.25" />
+              <circle cx="26" cy="41.5" r="2.5" />
+              <circle cx="17" cy="40" r="1.25" />
+              <circle cx="35" cy="40" r="1.25" />
+            </g>
+            <g fill="none" stroke="#fdfaf4" stroke-width="1">
+              <circle cx="78" cy="22.5" r="3.7" />
+              <circle cx="26" cy="41.5" r="3.7" />
+            </g>
+          </pattern>
+        </defs>
+      </svg>
+
+      <div class="curtain__backdrop" aria-hidden="true"></div>
+
+      <div class="curtain__leaves" aria-hidden="true">
+        <div class="curtain__leaf curtain__leaf--left">
+          <div class="curtain__inner">
+            <div class="curtain__velvet">
+              <span class="curtain__velvet-folds"></span>
+              <span class="curtain__pile"></span>
+              <span class="curtain__sheen"></span>
+            </div>
+            <div class="curtain__crochet">
+              <svg class="curtain__crochet-field" focusable="false">
+                <rect width="100%" height="100%" fill="url(#ctCrochetFloral)" />
+              </svg>
+              <span class="curtain__crochet-weave"></span>
+              <svg
+                class="curtain__picot curtain__picot--outer"
+                focusable="false"
+              >
+                <rect width="100%" height="100%" fill="url(#ctPicotOuter)" />
+              </svg>
+              <svg
+                class="curtain__picot curtain__picot--center"
+                focusable="false"
+              >
+                <rect width="100%" height="100%" fill="url(#ctPicotCenter)" />
+              </svg>
+            </div>
+            <div class="curtain__band">
+              <svg class="curtain__band-svg" focusable="false">
+                <rect width="100%" height="100%" fill="url(#ctLaceBand)" />
+              </svg>
+              <span class="curtain__ribbon"><i></i></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="curtain__leaf curtain__leaf--right">
+          <div class="curtain__inner">
+            <div class="curtain__velvet">
+              <span class="curtain__velvet-folds"></span>
+              <span class="curtain__pile"></span>
+              <span class="curtain__sheen"></span>
+            </div>
+            <div class="curtain__crochet">
+              <svg class="curtain__crochet-field" focusable="false">
+                <rect width="100%" height="100%" fill="url(#ctCrochetFloral)" />
+              </svg>
+              <span class="curtain__crochet-weave"></span>
+              <svg
+                class="curtain__picot curtain__picot--outer"
+                focusable="false"
+              >
+                <rect width="100%" height="100%" fill="url(#ctPicotOuter)" />
+              </svg>
+              <svg
+                class="curtain__picot curtain__picot--center"
+                focusable="false"
+              >
+                <rect width="100%" height="100%" fill="url(#ctPicotCenter)" />
+              </svg>
+            </div>
+            <div class="curtain__band">
+              <svg class="curtain__band-svg" focusable="false">
+                <rect width="100%" height="100%" fill="url(#ctLaceBand)" />
+              </svg>
+              <span class="curtain__ribbon"><i></i></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="curtain__copy">
+        <p class="curtain__eyebrow">Walpurgisnacht</p>
+        <h2 class="curtain__title" id="curtainTitle">Carta en la noche</h2>
+        <span class="curtain__ornament" aria-hidden="true">✦</span>
+        <button class="curtain__button" id="curtainOpen" type="button">
+          <span class="curtain__button-star" aria-hidden="true">✦</span>
+          <span>Abrir el telón</span>
+        </button>
+        <p class="curtain__hint" id="curtainHint">
+          Toca la pantalla para abrir la carta
+        </p>
+      </div>
+
+      <div class="curtain__flash" aria-hidden="true"></div>
+    </div>
+
+    <!-- ============================================================
+       ESCENARIO FIJO (fondo, fuego, silueta, partículas)
+       ============================================================ -->
+    <div class="stage" aria-hidden="true">
+      <!-- Capas de color: noche -> crepúsculo -> amanecer -->
+      <div class="bg bg--night"></div>
+
+      <div class="bg bg--dusk">
+        <div class="dusk-warm"></div>
+        <div class="dusk-haze dusk-haze--a"></div>
+        <div class="dusk-haze dusk-haze--b"></div>
+      </div>
+
+      <div class="bg bg--dawn">
+        <div class="dawn-bloom dawn-bloom--a"></div>
+        <div class="dawn-bloom dawn-bloom--b"></div>
+        <div class="dawn-bloom dawn-bloom--c"></div>
+      </div>
+
+      <!-- Fuego de Walpurgis: se atenúa durante el capítulo I y se apaga al entrar en el II -->
+      <div class="fire" id="fire">
+        <div class="fire__burn">
+          <div class="fire__wash"></div>
+          <div class="fire__side fire__side--left"></div>
+          <div class="fire__side fire__side--right"></div>
+          <div class="flame flame--1"></div>
+          <div class="flame flame--2"></div>
+          <div class="flame flame--3"></div>
+          <div class="flame flame--4"></div>
+          <div class="flame flame--5"></div>
+          <div class="flame flame--6"></div>
+          <div class="fire__floor"></div>
+        </div>
+      </div>
+
+      <!-- Silueta invertida de la bruja / engranajes / arco teatral -->
+      <div class="sigil" id="sigil">
+        <div class="sigil__inner">
+          <svg
+            class="sigil__svg"
+            viewBox="0 0 800 800"
+            xmlns="http://www.w3.org/2000/svg"
+            focusable="false"
+          >
+            <defs>
+              <linearGradient id="sgEmber" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffd38e" />
+                <stop offset=".3" stop-color="#ff8a45" />
+                <stop offset=".62" stop-color="#c8342e" />
+                <stop offset="1" stop-color="#5e1524" />
+              </linearGradient>
+              <radialGradient id="sgHalo" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stop-color="#ff6b2c" stop-opacity=".28" />
+                <stop offset=".45" stop-color="#d6372a" stop-opacity=".14" />
+                <stop offset="1" stop-color="#7b1524" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <!-- halo -->
+            <circle cx="400" cy="400" r="370" fill="url(#sgHalo)" />
+
+            <!-- arco gótico / marco teatral -->
+            <g fill="none" stroke="url(#sgEmber)" stroke-linecap="round">
+              <path
+                d="M 150 690 L 150 352 C 150 196 260 98 400 76 C 540 98 650 196 650 352 L 650 690"
+                stroke-width="2"
+                opacity=".5"
+              />
+              <path
+                d="M 172 690 L 172 356 C 172 214 272 122 400 102 C 528 122 628 214 628 356 L 628 690"
+                stroke-width="1"
+                opacity=".38"
+                stroke-dasharray="1 8"
+              />
+              <path d="M 400 76 V 128" stroke-width="1.6" opacity=".55" />
+              <path
+                d="M 384 144 L 400 126 L 416 144 L 400 162 Z"
+                stroke-width="1.4"
+                opacity=".7"
+              />
+            </g>
+
+            <!-- engranaje principal (gira lentamente) -->
+            <g class="sigil__gear sigil__gear--cw">
+              <circle
+                cx="400"
+                cy="400"
+                r="338"
+                fill="none"
+                stroke="url(#sgEmber)"
+                stroke-width="1.6"
+                stroke-dasharray="2 11"
+                opacity=".55"
+              />
+              <circle
+                cx="400"
+                cy="400"
+                r="318"
+                fill="none"
+                stroke="url(#sgEmber)"
+                stroke-width="22"
+                stroke-dasharray="14 24"
+                opacity=".55"
+              />
+              <circle
+                cx="400"
+                cy="400"
+                r="300"
+                fill="none"
+                stroke="url(#sgEmber)"
+                stroke-width="5"
+                opacity=".8"
+              />
+              <circle
+                cx="400"
+                cy="400"
+                r="246"
+                fill="none"
+                stroke="url(#sgEmber)"
+                stroke-width="1.3"
+                stroke-dasharray="36 18"
+                opacity=".5"
+              />
+              <g
+                stroke="url(#sgEmber)"
+                stroke-width="5"
+                stroke-linecap="round"
+                opacity=".5"
+              >
+                <line x1="400" y1="102" x2="400" y2="156" />
+                <line x1="400" y1="644" x2="400" y2="698" />
+                <line x1="102" y1="400" x2="156" y2="400" />
+                <line x1="644" y1="400" x2="698" y2="400" />
+                <line x1="189" y1="189" x2="228" y2="228" />
+                <line x1="572" y1="228" x2="611" y2="189" />
+                <line x1="611" y1="572" x2="572" y2="611" />
+                <line x1="228" y1="572" x2="189" y2="611" />
+                <line x1="292" y1="119" x2="308" y2="170" />
+                <line x1="508" y1="119" x2="492" y2="170" />
+                <line x1="119" y1="292" x2="170" y2="308" />
+                <line x1="681" y1="292" x2="630" y2="308" />
+                <line x1="119" y1="508" x2="170" y2="492" />
+                <line x1="681" y1="508" x2="630" y2="492" />
+                <line x1="292" y1="681" x2="308" y2="630" />
+                <line x1="508" y1="681" x2="492" y2="630" />
+              </g>
+            </g>
+
+            <!-- engranajes satélite -->
+            <g
+              class="sigil__smallgear sigil__smallgear--a"
+              fill="none"
+              stroke="url(#sgEmber)"
+              opacity=".62"
+            >
+              <circle
+                cx="152"
+                cy="178"
+                r="62"
+                stroke-width="15"
+                stroke-dasharray="10 14"
+              />
+              <circle cx="152" cy="178" r="50" stroke-width="3" />
+              <circle cx="152" cy="178" r="20" stroke-width="3" />
+              <path
+                d="M 152 128 V 158 M 152 198 V 228 M 102 178 H 132 M 172 178 H 202 M 117 143 L 138 164 M 166 192 L 187 213 M 187 143 L 166 164 M 138 192 L 117 213"
+                stroke-width="3"
+                stroke-linecap="round"
+              />
+            </g>
+            <g
+              class="sigil__smallgear sigil__smallgear--b"
+              fill="none"
+              stroke="url(#sgEmber)"
+              opacity=".5"
+            >
+              <circle
+                cx="656"
+                cy="616"
+                r="46"
+                stroke-width="12"
+                stroke-dasharray="8 12"
+              />
+              <circle cx="656" cy="616" r="35" stroke-width="2.4" />
+              <circle cx="656" cy="616" r="13" stroke-width="2.4" />
+              <path
+                d="M 656 581 V 603 M 656 629 V 651 M 621 616 H 643 M 669 616 H 691"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              />
+            </g>
+
+            <!-- La figura de la bruja vive en su propia capa HTML/SVG para girar en 3D sobre su eje -->
+
+            <!-- destellos / polvo de estrellas -->
+            <g fill="#ffd28b">
+              <path
+                d="M 118 322 l 3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 z"
+                opacity=".75"
+              />
+              <path
+                d="M 678 252 l 2.4 7.2 7.2 2.4 -7.2 2.4 -2.4 7.2 -2.4 -7.2 -7.2 -2.4 7.2 -2.4 z"
+                opacity=".6"
+              />
+              <path
+                d="M 610 102 l 2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2 z"
+                opacity=".5"
+              />
+              <circle cx="702" cy="338" r="2.2" opacity=".6" />
+              <circle cx="84" cy="460" r="2" opacity=".45" />
+              <circle cx="256" cy="92" r="1.8" opacity=".5" />
+              <circle cx="482" cy="720" r="2.2" opacity=".5" />
+              <circle cx="560" cy="92" r="1.6" opacity=".45" />
+            </g>
+          </svg>
+
+          <!-- Núcleo incandescente: sostiene la silueta cuando gira de perfil -->
+          <span class="sigil__core" aria-hidden="true"></span>
+
+          <!-- Bruja de Walpurgis: plano SVG que gira 360° sobre su propio eje vertical -->
+          <div class="sigil__witch" aria-hidden="true">
+            <svg
+              class="sigil__figure-svg"
+              viewBox="0 0 800 800"
+              xmlns="http://www.w3.org/2000/svg"
+              focusable="false"
+            >
+              <defs>
+                <linearGradient id="sgFigRim" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stop-color="#ffcf87" />
+                  <stop offset=".3" stop-color="#ff7c3f" />
+                  <stop offset=".68" stop-color="#9c202b" />
+                  <stop offset="1" stop-color="#3a0a16" />
+                </linearGradient>
+                <!-- brazos / mangas -->
+                <path
+                  id="sgFigArm"
+                  d="M 0 4 C -34 2 -74 10 -108 22 C -132 30 -150 34 -166 26 C -178 20 -189 26 -183 37 C -171 52 -141 58 -111 52 "
+                />
+                <!-- cabello -->
+                <path id="sgFigHair" d="M 380 262 C 56 86 342 216 349 290 " />
+              </defs>
+
+              <!-- figura invertida de la bruja (se dibuja erguida y se voltea) -->
+              <g class="sigil__figure" transform="translate(0 800) scale(1 -1)">
+                <!-- cabello -->
+                <g fill="url(#sgFigRim)" opacity=".82">
+                  <use href="#sgFigHair" />
+                  <use
+                    href="#sgFigHair"
+                    transform="translate(800 0) scale(-1 1)"
+                  />
+                  <use href="#sgFigHairThin" opacity=".7" />
+                  <use
+                    href="#sgFigHairThin"
+                    transform="translate(800 0) scale(-1 1)"
+                    opacity=".7"
+                  />
+                </g>
+
+                <!-- brazos / mangas -->
+                <g fill="url(#sgFigRim)">
+                  <use href="#sgFigArm" transform="translate(384 320)" />
+                  <use
+                    href="#sgFigArm"
+                    transform="translate(416 320) scale(-1 1)"
+                  />
+                </g>
+                <g fill="url(#sgFigRim)" opacity=".85">
+                  <path
+                    d="M 304 342 C 288 366 286 398 302 424 C 318 400 322 368 328 340 Z"
+                  />
+                  <path
+                    d="M 496 342 C 512 366 514 398 498 424 C 482 400 478 368 472 340 Z"
+                  />
+                </g>
+
+                <!-- vestido / campana -->
+                <path
+                  class="sigil__dress"
+                  d="M 380 312 C 368 342 364 372 356 400 C 340 450 310 500 268 550 C 250 572 234 586 210 594 C 252 604 292 598 322 576 C 342 590 368 604 400 614 C 432 604 458 590 478 576 C 508 598 548 604 590 594 C 566 586 550 572 532 550 C 490 500 460 450 444 400 C 436 372 432 342 420 312 Z"
+                  fill="url(#sgFigRim)"
+                />
+                <!-- pliegues -->
+                <g
+                  fill="none"
+                  stroke="#3b0c17"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  opacity=".55"
+                >
+                  <path d="M 394 344 C 388 418 372 500 344 578" />
+                  <path d="M 406 344 C 412 418 428 500 456 578" />
+                  <path d="M 386 386 C 360 450 322 520 276 574" />
+                  <path d="M 414 386 C 440 450 478 520 524 574" />
+                </g>
+                <g
+                  fill="none"
+                  stroke="#ffce8c"
+                  stroke-width="1.4"
+                  stroke-linecap="round"
+                  opacity=".32"
+                >
+                  <path d="M 400 350 C 398 430 396 520 400 594" />
+                  <path d="M 360 420 C 338 476 310 530 286 566" />
+                  <path d="M 440 420 C 462 476 490 530 514 566" />
+                </g>
+
+                <!-- cuello y cabeza -->
+                <rect
+                  x="391"
+                  y="296"
+                  width="18"
+                  height="24"
+                  rx="8"
+                  fill="url(#sgFigRim)"
+                />
+                <ellipse
+                  cx="400"
+                  cy="276"
+                  rx="23"
+                  ry="27"
+                  fill="url(#sgFigRim)"
+                />
+
+                <!-- sombrero de bruja con punta doblada -->
+
+                <path
+                  d="M 334 282 C 372 296 432 296 470 282"
+                  fill="none"
+                  stroke="#ffd391"
+                  stroke-width="1.8"
+                  opacity=".35"
+                  stroke-linecap="round"
+                />
+              </g>
+            </svg>
+
+            <!-- Versión purificada de la misma silueta: un velo de luz la recubre desde el corazón -->
+            <div class="sigil__pure">
+              <svg
+                class="sigil__pure-svg"
+                viewBox="0 0 800 800"
+                xmlns="http://www.w3.org/2000/svg"
+                focusable="false"
+              >
+                <defs>
+                  <linearGradient id="sgPureRim" x1="0" y1="1" x2="0" y2="0">
+                    <stop offset="0" stop-color="#fffdfd" />
+                    <stop offset=".3" stop-color="#ffe4f4" />
+                    <stop offset=".66" stop-color="#f3aede" />
+                    <stop offset="1" stop-color="#a07ee9" />
+                  </linearGradient>
+                  <radialGradient id="sgPureHeart" cx="50%" cy="50%" r="50%">
+                    <stop offset="0" stop-color="#ffffff" stop-opacity=".92" />
+                    <stop
+                      offset=".45"
+                      stop-color="#ffd8f2"
+                      stop-opacity=".38"
+                    />
+                    <stop offset="1" stop-color="#ffd8f2" stop-opacity="0" />
+                  </radialGradient>
+                  <path
+                    id="sgPureArm"
+                    d="M 0 4 C -34 2 -74 10 -108 22 C -132 30 -150 34 -166 26 C -178 20 -189 26 -183 37 C -171 52 -141 58 -111 52 C -77 46 -35 44 0 34 Z"
+                  />
+                  <path
+                    id="sgPureHair"
+                    d="M 380 262 C 356 286 342 316 349 350 C 354 378 336 406 350 438 C 332 442 312 430 312 406 C 316 378 328 356 328 326 C 331 296 348 270 370 254 Z"
+                  />
+                  <path
+                    id="sgPureHairThin"
+                    d="M 350 300 C 330 328 320 354 327 384 C 332 404 322 426 306 440 C 298 422 308 402 305 382 C 301 352 316 318 338 294 Z"
+                  />
+                </defs>
+
+                <g
+                  class="sigil__figure-pure"
+                  transform="translate(0 800) scale(1 -1)"
+                >
+                  <g fill="url(#sgPureRim)" opacity=".84">
+                    <use href="#sgPureHair" />
+                    <use
+                      href="#sgPureHair"
+                      transform="translate(800 0) scale(-1 1)"
+                    />
+                    <use href="#sgPureHairThin" opacity=".72" />
+                    <use
+                      href="#sgPureHairThin"
+                      transform="translate(800 0) scale(-1 1)"
+                      opacity=".72"
+                    />
+                  </g>
+
+                  <g fill="url(#sgPureRim)">
+                    <use href="#sgPureArm" transform="translate(384 320)" />
+                    <use
+                      href="#sgPureArm"
+                      transform="translate(416 320) scale(-1 1)"
+                    />
+                  </g>
+                  <g fill="url(#sgPureRim)" opacity=".88">
+                    <path
+                      d="M 304 342 C 288 366 286 398 302 424 C 318 400 322 368 328 340 Z"
+                    />
+                    <path
+                      d="M 496 342 C 512 366 514 398 498 424 C 482 400 478 368 472 340 Z"
+                    />
+                  </g>
+
+                  <path
+                    d="M 380 312 C 368 342 364 372 356 400 C 340 450 310 500 268 550 C 250 572 234 586 210 594 C 252 604 292 598 322 576 C 342 590 368 604 400 614 C 432 604 458 590 478 576 C 508 598 548 604 590 594 C 566 586 550 572 532 550 C 490 500 460 450 444 400 C 436 372 432 342 420 312 Z"
+                    fill="url(#sgPureRim)"
+                  />
+                  <g
+                    fill="none"
+                    stroke="#7a3d9c"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    opacity=".38"
+                  >
+                    <path d="M 394 344 C 388 418 372 500 344 578" />
+                    <path d="M 406 344 C 412 418 428 500 456 578" />
+                    <path d="M 386 386 C 360 450 322 520 276 574" />
+                    <path d="M 414 386 C 440 450 478 520 524 574" />
+                  </g>
+                  <g
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    opacity=".72"
+                  >
+                    <path d="M 400 350 C 398 430 396 520 400 594" />
+                    <path d="M 360 420 C 338 476 310 530 286 566" />
+                    <path d="M 440 420 C 462 476 490 530 514 566" />
+                  </g>
+
+                  <rect
+                    x="391"
+                    y="296"
+                    width="18"
+                    height="24"
+                    rx="8"
+                    fill="url(#sgPureRim)"
+                  />
+                  <ellipse
+                    cx="400"
+                    cy="276"
+                    rx="23"
+                    ry="27"
+                    fill="url(#sgPureRim)"
+                  />
+
+                  <path
+                    d="M 316 284 C 356 296 438 304 484 280 C 464 268 448 246 442 212 C 438 188 444 164 468 146 C 442 146 418 166 406 194 C 394 224 374 252 344 268 C 334 274 324 280 316 284 Z"
+                    fill="url(#sgPureRim)"
+                  />
+                  <path
+                    d="M 334 282 C 372 296 432 296 470 282"
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-width="1.8"
+                    opacity=".68"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M 398 228 L 407 238 L 398 250 L 389 238 Z"
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    opacity=".9"
+                  />
+
+                  <!-- corazón luminoso: por aquí empieza la purificación -->
+                  <circle cx="400" cy="390" r="92" fill="url(#sgPureHeart)" />
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Estallido de luz y ondas de purificación -->
+          <span class="sigil__bloom" aria-hidden="true"></span>
+          <span class="sigil__ring sigil__ring--a" aria-hidden="true"></span>
+          <span class="sigil__ring sigil__ring--b" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <!-- Partículas dinámicas: chispas, ceniza, plumas y destellos -->
+      <canvas class="particles" id="particles"></canvas>
+
+      <!-- Grano y viñeta -->
+      <div class="vignette"></div>
+      <div class="grain"></div>
+    </div>
+
+    <!-- ============================================================
+       INTERFAZ FIJA: progreso, cabecera y navegación de capítulos
+       ============================================================ -->
+    <div class="progress" aria-hidden="true">
+      <span class="progress__bar" id="progressBar"></span>
+    </div>
+
+    <header class="topbar">
+      <a class="brand" href="#inicio" aria-label="Volver al inicio de la carta">
+        <span class="brand__mark" aria-hidden="true">✦</span>
+        <span class="brand__name">Walpurgis</span>
+      </a>
+      <p class="topbar__now" id="chapterNow" aria-hidden="true">
+        <span class="topbar__num" id="chapterNum">I</span>
+        <span class="topbar__sep">·</span>
+        <span class="topbar__name" id="chapterName">El fuego</span>
+      </p>
+    </header>
+
+    <nav class="rail" aria-label="Capítulos de la carta">
+      <ol class="rail__list">
+        <li class="rail__item is-active">
+          <a class="rail__link" href="#fuego" aria-current="true">
+            <span class="rail__label">El fuego</span>
+            <span class="rail__dot">I</span>
+          </a>
+        </li>
+        <li class="rail__item">
+          <a class="rail__link" href="#descenso">
+            <span class="rail__label">El descenso</span>
+            <span class="rail__dot">II</span>
+          </a>
+        </li>
+        <li class="rail__item">
+          <a class="rail__link" href="#gema">
+            <span class="rail__label">La gema</span>
+            <span class="rail__dot">III</span>
+          </a>
+        </li>
+      </ol>
+    </nav>
+
+    <!-- ============================================================
+       CONTENIDO / CARTA
+       ============================================================ -->
+    <main class="experience" id="contenido" tabindex="-1">
+      <!-- ───────────── PORTADA ───────────── -->
+      <section class="hero" id="inicio" aria-labelledby="hero-title">
+        <div class="hero__inner">
+          <p class="hero__kicker">
+            <span class="hero__rule" aria-hidden="true"></span>
+            <span>Epístola para una noche sin amanecer</span>
+            <span class="hero__rule" aria-hidden="true"></span>
+          </p>
+
+          <h1 class="hero__title" id="hero-title">
+            <span class="hero__title-top">Carta en la noche</span>
+            <span class="hero__title-main">Walpurgis</span>
+          </h1>
+
+          <p class="hero__sub">
+            Sobre el fuego que nos nombra, la calma que nos atraviesa
+            <span class="amp">&amp;</span> lo que permanece limpio después.
+          </p>
+
+          <p class="hero__chapters" aria-hidden="true">
+            <span>I. El fuego</span><i>✦</i><span>II. El descenso</span><i>✦</i
+            ><span>III. La gema</span>
+          </p>
+        </div>
+
+        <a
+          class="scroll-cue"
+          href="#fuego"
+          aria-label="Comenzar a descender por la carta"
+        >
+          <span class="scroll-cue__text">Desciende</span>
+          <span class="scroll-cue__line" aria-hidden="true"><i></i></span>
+        </a>
+      </section>
+
+      <!-- ───────────── CAPÍTULO I · EL FUEGO ───────────── -->
+      <!-- ✎ ZONA EDITABLE 1: reemplaza los párrafos de esta sección por tu carta. -->
+      <section
+        class="chapter chapter--fire"
+        id="fuego"
+        data-chapter="fuego"
+        aria-labelledby="fuego-title"
+      >
+        <header class="chapter-intro">
+          <span class="chapter-intro__ghost" aria-hidden="true">I</span>
+          <div class="chapter-intro__content">
+            <p class="chapter-intro__kicker">
+              <span>Capítulo I</span><i aria-hidden="true">✦</i
+              ><span>El fuego</span>
+            </p>
+            <h2 class="chapter-intro__title" id="fuego-title">
+              La noche en que todo arde
+            </h2>
+            <span class="ornament" aria-hidden="true"
+              ><i></i><b>✦</b><i></i
+            ></span>
+            <p class="chapter-intro__lede">
+              Hay un momento —siempre azaroso— en que la esperanza se nos vuelve
+              ceniza entre las manos.
+            </p>
+          </div>
+        </header>
+
+        <article class="beat beat--left">
+          <div class="beat__inner">
+            <p class="beat__salute">Para ti, que todavía sostienes la pluma:</p>
+            <p class="dropcap">
+              Si estás leyendo esto, es porque algo dentro de ti ardió esta
+              noche. No fue un incendio cualquiera: fue el instante exacto en
+              que un deseo luminoso se volvió demasiado grande para el pecho, y
+              el mundo, en lugar de escucharlo, empezó a pedirte el precio.
+            </p>
+          </div>
+        </article>
+
+        <article class="beat beat--right">
+          <div class="beat__inner">
+            <blockquote class="pullquote">
+              <p>A eso le llamaron <em>Tragedia</em>.</p>
+            </blockquote>
+            <p>
+              Como si nombrar la herida fuera suficiente para justificarla. Como
+              si una lampara que arde debiera, además, pedir perdón por la luz
+              que proyecta sobre las paredes de la casa.
+            </p>
+          </div>
+        </article>
+
+        <article class="beat beat--left">
+          <div class="beat__inner">
+            <p>
+              Goethe escribió que el diablo no crea: solo destruye. Pero yo te
+              vi convertir el humo en alas. Vi cómo la desesperación te cosía un
+              traje nuevo y te ponía un nombre que no era el tuyo, y cómo aun
+              así seguiste caminando..., brillando..., quemándote.
+            </p>
+            <p>
+              Los engranajes giran al revés esta noche. Las brujas no nacen: se
+              caen. Y en medio del estruendo, alguien pregunta si el fuego no
+              será el final, sino la única forma que tiene la luz de cruzar la
+              oscuridad.
+            </p>
+            <p class="beat__turn">
+              No te apresures en responder. Primero hay que arder.
+            </p>
+          </div>
+        </article>
+      </section>
+
+      <!-- ───────────── CAPÍTULO II · EL DESCENSO ───────────── -->
+      <!-- ✎ ZONA EDITABLE 2: Contenido de la carta. -->
+      <section
+        class="chapter chapter--descent"
+        id="descenso"
+        data-chapter="descenso"
+        aria-labelledby="descenso-title"
+      >
+        <header class="chapter-intro">
+          <span class="chapter-intro__ghost" aria-hidden="true">II</span>
+          <div class="chapter-intro__content">
+            <p class="chapter-intro__kicker">
+              <span>Capítulo II</span><i aria-hidden="true">✦</i
+              ><span>El descenso</span>
+            </p>
+            <h2 class="chapter-intro__title" id="descenso-title">
+              La calma después del fuego
+            </h2>
+            <span class="ornament" aria-hidden="true"
+              ><i></i><b>✦</b><i></i
+            ></span>
+            <p class="chapter-intro__lede">
+              El fuego no se apaga de golpe: se rinde. Y cuando por fin lo hace,
+              el silencio sabe a algo parecido al perdón.
+            </p>
+          </div>
+        </header>
+
+        <article class="beat beat--right">
+          <div class="beat__inner">
+            <p>
+              Quizá esperabas que la bruja devorara a la chica. Que el teatro
+              terminara entre llamas y que el telón cayera como una sentencia.
+              Pero el descenso es más amable de lo que cuentan las leyendas: es
+              un dejar de apretar los dientes.
+            </p>
+          </div>
+        </article>
+
+        <article class="beat beat--left">
+          <div class="beat__inner">
+            <p class="beat__salute">Escucha:</p>
+            <p>
+              Las chispas se vuelven plumas intactas. La ceniza se vuelve nieve
+              tibia, rosa, casi una caricia. Lo que antes subía con rabia ahora
+              cae despacio, intacto, y al posarse sobre tus manos no te quema.
+              Te reconoce.
+            </p>
+          </div>
+        </article>
+
+        <article class="beat beat--right">
+          <div class="beat__inner">
+            <p>
+              No tienes que salvarte todavía. No tienes que ser fuerte en este
+              párrafo. Solo respira conmigo: entra el violeta, sale el miedo.
+              Mira cómo el cielo cambia de opinión.
+            </p>
+            <p class="beat__turn">
+              Conserva esta calma. Es el umbral de algo más luminoso.
+            </p>
+          </div>
+        </article>
+      </section>
+
+      <!-- ───────────── CAPÍTULO III · LA GEMA DEL ALMA ───────────── -->
+      <!-- ✎ ZONA EDITABLE 3: párrafos de la gema y firma de la carta. -->
+      <section
+        class="chapter chapter--dawn"
+        id="gema"
+        data-chapter="gema"
+        aria-labelledby="gema-title"
+      >
+        <header class="chapter-intro chapter-intro--dawn">
+          <span class="chapter-intro__ghost" aria-hidden="true">III</span>
+          <div class="chapter-intro__content">
+            <p class="chapter-intro__kicker">
+              <span>Capítulo III</span><i aria-hidden="true">✦</i
+              ><span>La gema del alma</span>
+            </p>
+            <h2 class="chapter-intro__title" id="gema-title">El alma limpia</h2>
+            <span class="ornament" aria-hidden="true"
+              ><i></i><b>✦</b><i></i
+            ></span>
+            <p class="chapter-intro__lede">
+              Y entonces queda esto: una luz pequeña, rosa y perfecta, que
+              ninguna noche pudo manchar.
+            </p>
+          </div>
+        </header>
+
+        <div class="finale">
+          <div class="finale__gem">
+            <!-- ───────── GEMA DEL ALMA (SVG animado) ───────── -->
+            <div class="gem" id="gem">
+              <svg
+                class="gem__svg"
+                viewBox="0 0 600 600"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-labelledby="gemTitle gemDesc"
+              >
+                <title id="gemTitle">La gema del alma</title>
+                <desc id="gemDesc">
+                  Una gema rosada, limpia y luminosa, engarzada en oro y rodeada
+                  de destellos.
+                </desc>
+                <defs>
+                  <radialGradient id="haloA" cx="50%" cy="50%" r="50%">
+                    <stop offset="0" stop-color="#ffffff" stop-opacity=".96" />
+                    <stop offset=".2" stop-color="#ffe6f0" stop-opacity=".82" />
+                    <stop
+                      offset=".44"
+                      stop-color="#ffb9d5"
+                      stop-opacity=".42"
+                    />
+                    <stop offset=".7" stop-color="#f58fbd" stop-opacity=".13" />
+                    <stop offset="1" stop-color="#f58fbd" stop-opacity="0" />
+                  </radialGradient>
+                  <radialGradient id="haloB" cx="50%" cy="50%" r="50%">
+                    <stop offset="0" stop-color="#fff4d6" stop-opacity=".9" />
+                    <stop offset=".42" stop-color="#ffd0e1" stop-opacity=".5" />
+                    <stop offset="1" stop-color="#ffd0e1" stop-opacity="0" />
+                  </radialGradient>
+                  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#fff3cf" />
+                    <stop offset=".22" stop-color="#f7d183" />
+                    <stop offset=".48" stop-color="#d5964d" />
+                    <stop offset=".7" stop-color="#9c5e38" />
+                    <stop offset=".88" stop-color="#eec175" />
+                    <stop offset="1" stop-color="#fff0c2" />
+                  </linearGradient>
+                  <linearGradient id="goldSoft" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#fff0c7" />
+                    <stop offset=".42" stop-color="#efbd70" />
+                    <stop offset=".78" stop-color="#c98a4a" />
+                    <stop offset="1" stop-color="#9d6138" />
+                  </linearGradient>
+                  <radialGradient id="gemBody" cx="38%" cy="26%" r="84%">
+                    <stop offset="0" stop-color="#fffafc" />
+                    <stop offset=".08" stop-color="#ffe8f1" />
+                    <stop offset=".22" stop-color="#ffbdd6" />
+                    <stop offset=".42" stop-color="#f988b7" />
+                    <stop offset=".6" stop-color="#e75496" />
+                    <stop offset=".78" stop-color="#c2367b" />
+                    <stop offset=".92" stop-color="#9a2368" />
+                    <stop offset="1" stop-color="#7c1a58" />
+                  </radialGradient>
+                  <radialGradient id="core" cx="50%" cy="48%" r="50%">
+                    <stop offset="0" stop-color="#ffffff" stop-opacity=".95" />
+                    <stop
+                      offset=".34"
+                      stop-color="#ffe2f0"
+                      stop-opacity=".68"
+                    />
+                    <stop offset=".7" stop-color="#ff96c8" stop-opacity=".24" />
+                    <stop offset="1" stop-color="#ff96c8" stop-opacity="0" />
+                  </radialGradient>
+                  <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#ffffff" stop-opacity="0" />
+                    <stop
+                      offset=".45"
+                      stop-color="#ffffff"
+                      stop-opacity=".62"
+                    />
+                    <stop
+                      offset=".55"
+                      stop-color="#ffffff"
+                      stop-opacity=".62"
+                    />
+                    <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+                  </linearGradient>
+                  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#ffffff" />
+                    <stop offset=".34" stop-color="#ffc5da" />
+                    <stop offset=".7" stop-color="#e25b96" />
+                    <stop offset="1" stop-color="#8f1e5d" />
+                  </linearGradient>
+                  <linearGradient id="rayFade" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#e889ae" stop-opacity=".65" />
+                    <stop offset="1" stop-color="#e889ae" stop-opacity=".08" />
+                  </linearGradient>
+                  <linearGradient id="dropRose" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#ffd3e3" />
+                    <stop offset=".45" stop-color="#ec6fa2" />
+                    <stop offset="1" stop-color="#a82a6c" />
+                  </linearGradient>
+                  <clipPath id="gemClip">
+                    <path
+                      d="M 300 104 C 336 140 380 180 392 238 C 404 300 392 372 350 414 C 332 432 316 442 300 444 C 284 442 268 432 250 414 C 208 372 196 300 208 238 C 220 180 264 140 300 104 Z"
+                    />
+                  </clipPath>
+                  <path
+                    id="spark"
+                    d="M 0 -10 C 1.4 -2.6 2.6 -1.4 10 0 C 2.6 1.4 1.4 2.6 0 10 C -1.4 2.6 -2.6 1.4 -10 0 C -2.6 -1.4 -1.4 -2.6 0 -10 Z"
+                  />
+
+                  <!-- Mitad izquierda del engarce de oro (se refleja a la derecha) -->
+                  <g id="cradleHalf">
+                    <!-- ala trasera -->
+                    <path
+                      d="M 300 464 C 262 470 224 462 196 444 C 164 424 142 394 136 354 C 158 382 186 398 216 402 C 194 380 178 350 176 314 C 198 344 224 364 250 374 C 256 402 276 442 300 452 Z"
+                      fill="url(#goldSoft)"
+                      stroke="#ffeec4"
+                      stroke-opacity=".55"
+                      stroke-width="1.2"
+                    />
+                    <!-- hoja exterior -->
+                    <path
+                      d="M 172 458 C 146 470 112 470 88 452 C 114 448 136 436 150 416 C 152 434 160 448 172 458 Z"
+                      fill="url(#goldSoft)"
+                      stroke="#ffeec4"
+                      stroke-opacity=".45"
+                      stroke-width="1"
+                    />
+                    <!-- voluta exterior -->
+                    <path
+                      d="M 204 448 C 174 458 138 450 118 426 C 104 408 112 382 134 378 C 154 374 168 390 162 408 C 158 420 144 424 136 414"
+                      fill="none"
+                      stroke="url(#goldSoft)"
+                      stroke-width="7"
+                      stroke-linecap="round"
+                    />
+                    <!-- garra que abraza la gema -->
+                    <path
+                      d="M 238 416 C 204 386 186 340 190 294 C 193 268 203 248 222 228 C 216 256 217 286 225 312 C 236 346 254 374 280 398 C 266 414 252 422 238 416 Z"
+                      fill="url(#gold)"
+                      stroke="#fff6d6"
+                      stroke-opacity=".7"
+                      stroke-width="1.4"
+                    />
+                    <!-- remate vegetal -->
+                    <path
+                      d="M 222 238 C 202 230 184 218 172 198 C 190 208 210 210 232 206 C 227 218 223 228 222 238 Z"
+                      fill="url(#goldSoft)"
+                      stroke="#ffeec4"
+                      stroke-opacity=".5"
+                      stroke-width="1"
+                    />
+                    <circle cx="238" cy="414" r="5.5" fill="#fff1c4" />
+                    <!-- pequeña voluta bajo la copa -->
+                    <path
+                      d="M 278 468 C 264 478 250 482 236 476 C 250 472 260 464 268 454"
+                      fill="none"
+                      stroke="url(#goldSoft)"
+                      stroke-width="4.5"
+                      stroke-linecap="round"
+                    />
+                  </g>
+                </defs>
+
+                <!-- 1. Halo -->
+                <circle
+                  class="gem-halo gem-halo--outer"
+                  cx="300"
+                  cy="300"
+                  r="290"
+                  fill="url(#haloA)"
+                />
+                <circle
+                  class="gem-halo gem-halo--inner"
+                  cx="300"
+                  cy="300"
+                  r="186"
+                  fill="url(#haloB)"
+                />
+
+                <!-- 2. Rayos -->
+                <g class="gem-rays">
+                  <g
+                    class="gem-rays__spin"
+                    fill="none"
+                    stroke="url(#rayFade)"
+                    stroke-width="1.4"
+                    stroke-linecap="round"
+                  >
+                    <path d="M 300 74 L 300 24" />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(22.5 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(45 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(67.5 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(90 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(112.5 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(135 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(157.5 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(180 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(202.5 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(225 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(247.5 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(270 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(292.5 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(315 300 300)"
+                    />
+                    <path
+                      d="M 300 74 L 300 24"
+                      transform="rotate(337.5 300 300)"
+                    />
+                  </g>
+                </g>
+
+                <!-- 3. Órbitas -->
+                <g class="gem-orbit gem-orbit--a">
+                  <g transform="rotate(-24 300 300)">
+                    <g class="gem-orbit__spin">
+                      <ellipse
+                        cx="300"
+                        cy="300"
+                        rx="268"
+                        ry="82"
+                        fill="none"
+                        stroke="#d9a35a"
+                        stroke-width="1.6"
+                        stroke-dasharray="1 9"
+                        stroke-linecap="round"
+                        opacity=".75"
+                      />
+                      <circle cx="568" cy="300" r="5" fill="#ffdc94" />
+                      <circle cx="32" cy="300" r="3.4" fill="#f59cbd" />
+                      <circle cx="434" cy="382" r="2.6" fill="#fff0c4" />
+                    </g>
+                  </g>
+                </g>
+                <g class="gem-orbit gem-orbit--b">
+                  <g transform="rotate(28 300 300)">
+                    <g class="gem-orbit__spin">
+                      <ellipse
+                        cx="300"
+                        cy="300"
+                        rx="248"
+                        ry="120"
+                        fill="none"
+                        stroke="#e99cbc"
+                        stroke-width="1.3"
+                        stroke-dasharray="2 11"
+                        stroke-linecap="round"
+                        opacity=".7"
+                      />
+                      <circle cx="300" cy="180" r="4" fill="#e983ab" />
+                      <circle cx="300" cy="420" r="2.8" fill="#e9b76e" />
+                      <circle cx="52" cy="300" r="2.4" fill="#f6c1d4" />
+                    </g>
+                  </g>
+                </g>
+
+                <!-- 4. Engaste superior -->
+                <g class="gem-finial">
+                  <circle
+                    cx="300"
+                    cy="58"
+                    r="13"
+                    fill="none"
+                    stroke="url(#gold)"
+                    stroke-width="5"
+                  />
+                  <circle cx="300" cy="31" r="4" fill="url(#gold)" />
+                  <path
+                    d="M 300 72 L 287 92 L 300 114 L 313 92 Z"
+                    fill="url(#gold)"
+                  />
+                  <circle cx="300" cy="92" r="3" fill="#fff3cf" />
+                </g>
+
+                <!-- 5. Cuerpo de la gema -->
+                <g class="gem-body">
+                  <path
+                    d="M 300 104 C 336 140 380 180 392 238 C 404 300 392 372 350 414 C 332 432 316 442 300 444 C 284 442 268 432 250 414 C 208 372 196 300 208 238 C 220 180 264 140 300 104 Z"
+                    fill="url(#gemBody)"
+                  />
+
+                  <g clip-path="url(#gemClip)">
+                    <!-- facetas -->
+                    <path
+                      d="M 300 104 L 344 184 L 300 226 L 256 184 Z"
+                      fill="#ffffff"
+                      opacity=".16"
+                    />
+                    <path
+                      d="M 300 104 L 256 184 L 190 256 L 222 198 Z"
+                      fill="#ffffff"
+                      opacity=".1"
+                    />
+                    <path
+                      d="M 300 104 L 344 184 L 410 256 L 378 198 Z"
+                      fill="#ffd9e8"
+                      opacity=".17"
+                    />
+                    <path
+                      d="M 256 184 L 300 226 L 266 344 L 190 256 Z"
+                      fill="#ff9bc3"
+                      opacity=".2"
+                    />
+                    <path
+                      d="M 344 184 L 410 256 L 368 352 L 300 226 Z"
+                      fill="#c72f76"
+                      opacity=".26"
+                    />
+                    <path
+                      d="M 190 256 L 266 344 L 300 450 L 232 396 Z"
+                      fill="#a81f64"
+                      opacity=".28"
+                    />
+                    <path
+                      d="M 266 344 L 300 226 L 334 344 L 300 450 Z"
+                      fill="#ffd0e2"
+                      opacity=".12"
+                    />
+                    <path
+                      d="M 334 344 L 410 256 L 398 360 L 352 424 Z"
+                      fill="#7c1750"
+                      opacity=".3"
+                    />
+                    <!-- aristas de faceta -->
+                    <g
+                      fill="none"
+                      stroke="#ffffff"
+                      stroke-opacity=".34"
+                      stroke-width="1.2"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M 300 104 L 256 184 L 300 226 L 344 184 Z" />
+                      <path d="M 256 184 L 190 256 L 266 344 L 300 226" />
+                      <path d="M 344 184 L 410 256 L 368 352 L 300 226" />
+                      <path d="M 190 256 L 232 396 L 300 450 L 266 344" />
+                      <path
+                        d="M 410 256 L 398 360 L 352 424 L 300 450 L 368 352"
+                      />
+                    </g>
+
+                    <!-- núcleo luminoso -->
+                    <ellipse
+                      class="gem-core"
+                      cx="300"
+                      cy="296"
+                      rx="88"
+                      ry="120"
+                      fill="url(#core)"
+                    />
+
+                    <!-- reflejos principales -->
+                    <path
+                      d="M 236 212 C 248 168 273 139 300 121 C 280 149 262 184 252 234 C 244 242 233 230 236 212 Z"
+                      fill="#ffffff"
+                      opacity=".64"
+                    />
+                    <path
+                      d="M 262 168 C 270 154 280 142 288 136 C 280 148 274 160 268 176 Z"
+                      fill="#ffffff"
+                      opacity=".52"
+                    />
+                    <path
+                      d="M 374 218 C 391 266 389 330 367 382 C 377 330 377 270 359 234 Z"
+                      fill="#ffe4ef"
+                      opacity=".36"
+                    />
+                    <path
+                      d="M 250 404 C 270 426 286 438 300 440 C 314 438 330 426 350 404 C 328 420 314 428 300 430 C 286 428 272 420 250 404 Z"
+                      fill="#ffd7e6"
+                      opacity=".35"
+                    />
+
+                    <!-- barrido de brillo -->
+                    <g class="gem-shine-wrap">
+                      <g class="gem-shine">
+                        <rect
+                          x="-44"
+                          y="60"
+                          width="48"
+                          height="430"
+                          fill="url(#shine)"
+                          transform="skewX(-18)"
+                        />
+                      </g>
+                    </g>
+                  </g>
+
+                  <!-- borde y líneas especulares -->
+                  <path
+                    d="M 300 104 C 336 140 380 180 392 238 C 404 300 392 372 350 414 C 332 432 316 442 300 444 C 284 442 268 432 250 414 C 208 372 196 300 208 238 C 220 180 264 140 300 104 Z"
+                    fill="none"
+                    stroke="url(#rim)"
+                    stroke-width="2.6"
+                  />
+                  <path
+                    d="M 218 262 C 226 220 251 182 282 150"
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    opacity=".7"
+                  />
+                  <path
+                    d="M 222 286 C 222 276 223 268 225 260"
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-width="1.4"
+                    stroke-linecap="round"
+                    opacity=".55"
+                  />
+                </g>
+
+                <!-- 6. Engarce de oro -->
+                <g class="gem-cradle">
+                  <use href="#cradleHalf" />
+                  <use
+                    href="#cradleHalf"
+                    transform="translate(600 0) scale(-1 1)"
+                  />
+                  <!-- copa central -->
+                  <path
+                    d="M 228 380 C 242 414 268 434 300 440 C 332 434 358 414 372 380 C 376 420 346 460 300 466 C 254 460 224 420 228 380 Z"
+                    fill="url(#gold)"
+                    stroke="#fff1c9"
+                    stroke-opacity=".5"
+                    stroke-width="1.2"
+                  />
+                  <path
+                    d="M 236 398 C 254 424 276 436 300 441 C 324 436 346 424 364 398"
+                    fill="none"
+                    stroke="#fff6dc"
+                    stroke-width="1.6"
+                    opacity=".7"
+                    stroke-linecap="round"
+                  />
+                  <!-- gota central -->
+                  <path
+                    d="M 300 464 C 318 478 326 498 300 540 C 274 498 282 478 300 464 Z"
+                    fill="url(#gold)"
+                    stroke="#fff1c9"
+                    stroke-opacity=".5"
+                    stroke-width="1.2"
+                  />
+                  <path
+                    d="M 300 480 C 308 490 310 502 300 518 C 290 502 292 490 300 480 Z"
+                    fill="url(#dropRose)"
+                  />
+                  <path
+                    d="M 300 482 C 303 488 304 494 301 500"
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    opacity=".7"
+                  />
+                </g>
+
+                <!-- 7. Destellos -->
+                <g class="gem-sparks">
+                  <g transform="translate(92 168)">
+                    <use
+                      class="gem-spark gem-spark--1"
+                      href="#spark"
+                      fill="#e9a34f"
+                      transform="scale(1.1)"
+                    />
+                  </g>
+                  <g transform="translate(506 128)">
+                    <use
+                      class="gem-spark gem-spark--2"
+                      href="#spark"
+                      fill="#e1739e"
+                      transform="scale(1.65)"
+                    />
+                  </g>
+                  <g transform="translate(534 336)">
+                    <use
+                      class="gem-spark gem-spark--3"
+                      href="#spark"
+                      fill="#e9a34f"
+                      transform="scale(1.0)"
+                    />
+                  </g>
+                  <g transform="translate(82 388)">
+                    <use
+                      class="gem-spark gem-spark--4"
+                      href="#spark"
+                      fill="#dd6f9b"
+                      transform="scale(.95)"
+                    />
+                  </g>
+                  <g transform="translate(462 494)">
+                    <use
+                      class="gem-spark gem-spark--5"
+                      href="#spark"
+                      fill="#e8a24c"
+                      transform="scale(1.35)"
+                    />
+                  </g>
+                  <g transform="translate(188 76)">
+                    <use
+                      class="gem-spark gem-spark--6"
+                      href="#spark"
+                      fill="#dd6f9b"
+                      transform="scale(.85)"
+                    />
+                  </g>
+                  <g transform="translate(408 532)">
+                    <use
+                      class="gem-spark gem-spark--7"
+                      href="#spark"
+                      fill="#e6a455"
+                      transform="scale(.75)"
+                    />
+                  </g>
+                  <g transform="translate(136 258)">
+                    <use
+                      class="gem-spark gem-spark--8"
+                      href="#spark"
+                      fill="#f0b568"
+                      transform="scale(.6)"
+                    />
+                  </g>
+                  <g transform="translate(486 232)">
+                    <use
+                      class="gem-spark gem-spark--9"
+                      href="#spark"
+                      fill="#efa8c2"
+                      transform="scale(.65)"
+                    />
+                  </g>
+                </g>
+                <g class="gem-dots" fill="#e38fae">
+                  <circle class="gem-dot" cx="128" cy="112" r="2.6" />
+                  <circle
+                    class="gem-dot"
+                    cx="540"
+                    cy="222"
+                    r="2.2"
+                    fill="#eab06c"
+                  />
+                  <circle
+                    class="gem-dot"
+                    cx="66"
+                    cy="296"
+                    r="2.4"
+                    fill="#eab06c"
+                  />
+                  <circle class="gem-dot" cx="554" cy="444" r="2.8" />
+                  <circle
+                    class="gem-dot"
+                    cx="356"
+                    cy="558"
+                    r="2.2"
+                    fill="#eab06c"
+                  />
+                  <circle class="gem-dot" cx="156" cy="522" r="2.6" />
+                  <circle
+                    class="gem-dot"
+                    cx="262"
+                    cy="52"
+                    r="2.2"
+                    fill="#eab06c"
+                  />
+                  <circle class="gem-dot" cx="50" cy="204" r="1.8" />
+                  <circle
+                    class="gem-dot"
+                    cx="574"
+                    cy="150"
+                    r="2.2"
+                    fill="#eab06c"
+                  />
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <div class="finale__copy">
+            <p class="finale__kicker">La gema del alma</p>
+            <h3 class="finale__title">
+              Lo que queda de ti <em>es limpio.</em>
+            </h3>
+            <p class="finale__lead">
+              No eres la tragedia que te nombró, ni el humo que dejaste atrás.
+            </p>
+            <p class="finale__text">
+              Eres esta gema: la prueba de que atravesaste el fuego sin perder
+              la parte más tuya. Todo lo que deseaste con verdad sigue aquí,
+              pulido por la caída, libre de ceniza.
+            </p>
+            <p class="finale__last">
+              Si alguna vez vuelve la noche, mírala brillar:
+              <em>ya has amanecido antes.</em>
+            </p>
+
+            <div class="signature">
+              <span class="signature__closing"
+                >Con todo lo que queda de mí,</span
+              >
+              <span class="signature__name">Becca</span>
+            </div>
+
+            <!-- <a class="back-to-top" href="#inicio">
+            <span aria-hidden="true">↑</span> Volver a la noche
+          </a> -->
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
