@@ -114,7 +114,7 @@ html.curtain-locked body {
   z-index: 500;
   overflow: hidden;
   background: transparent;
-  cursor: pointer;
+  cursor: default;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;

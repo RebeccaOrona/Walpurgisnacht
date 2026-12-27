@@ -43,6 +43,22 @@
   const CURTAIN_FALLBACK_MS = 2900;
   let curtainPending = false;
 
+  // Canciones (todas en loop). Para añadir otro capítulo, escribe su id
+  // ("fuego", "descenso" o "gema") con la ruta de su canción.
+  const MUSIC = {
+    curtain:
+      "media/Amusement Park (NieRAutomata Original Soundtrack)【Audio】.mp3",
+    // Portada: la pantalla que queda entre el telón y el capítulo I.
+    hero: "media/黑点 藤澤慶昌.mp3",
+    chapters: {
+      fuego: "media/Madoka Magica Walpurgis Kaiten Wasu theme.mp3",
+    },
+    // Volumen de 0 (silencio) a 1 (máximo).
+    curtainVolume: 0.5,
+    heroVolume: 0.5,
+    chapterVolume: 0.5,
+  };
+
   /* ------------------------------------------------------------
      Referencias del DOM
      ------------------------------------------------------------ */
@@ -74,6 +90,116 @@
     { id: "descenso", num: "II", name: "El descenso" },
     { id: "gema", num: "III", name: "La gema" },
   ];
+
+  /* ------------------------------------------------------------
+     Música de las pantallas: portada y capítulos
+     (en loop, con fundido al cambiar de pantalla)
+     ------------------------------------------------------------ */
+
+  const CHAPTER_FADE_MS = 900;
+  const chapterTracks = new Map();
+  let chapterTrackId = null;
+  let chapterTrack = null;
+
+  function musicSrcFor(id) {
+    if (id === "hero") return MUSIC.hero;
+    return MUSIC.chapters && MUSIC.chapters[id];
+  }
+
+  function musicVolumeFor(id) {
+    return id === "hero" ? MUSIC.heroVolume : MUSIC.chapterVolume;
+  }
+
+  function ensureChapterTrack(id) {
+    if (chapterTracks.has(id)) return chapterTracks.get(id);
+    const src = musicSrcFor(id);
+    if (!src || typeof Audio === "undefined") return null;
+    const audio = new Audio(src);
+    audio.loop = true;
+    audio.preload = "auto";
+    audio.volume = 0;
+    const track = { audio, fadeFrame: 0 };
+    chapterTracks.set(id, track);
+    return track;
+  }
+
+  function fadeChapterTrack(track, target, ms, onDone) {
+    window.cancelAnimationFrame(track.fadeFrame);
+    const { audio } = track;
+    const from = audio.volume;
+    const started = performance.now();
+    const step = (now) => {
+      const t = clamp((now - started) / ms, 0, 1);
+      audio.volume = clamp(from + (target - from) * t, 0, 1);
+      if (t < 1) {
+        track.fadeFrame = window.requestAnimationFrame(step);
+      } else {
+        track.fadeFrame = 0;
+        if (onDone) onDone();
+      }
+    };
+    track.fadeFrame = window.requestAnimationFrame(step);
+  }
+
+  function playChapterTrack(track) {
+    if (chapterTrack !== track) return;
+    const attempt = track.audio.play();
+    if (!attempt || typeof attempt.catch !== "function") return;
+    attempt.catch(() => {
+      // Autoplay bloqueado: reintentamos con el siguiente gesto del usuario.
+      const retry = () => {
+        if (chapterTrack === track && track.audio.paused) {
+          playChapterTrack(track);
+        }
+      };
+      doc.addEventListener("pointerdown", retry, { once: true, capture: true });
+      doc.addEventListener("touchstart", retry, { once: true, capture: true });
+      doc.addEventListener("keydown", retry, { once: true, capture: true });
+    });
+  }
+
+  // Canción según la sección visible: portada antes del capítulo I.
+  function chapterForMusic() {
+    if (curtainPending) return null;
+    const probe = (window.innerHeight || 1) * 0.52;
+    if (els.gema.getBoundingClientRect().top <= probe) return "gema";
+    if (els.descenso.getBoundingClientRect().top <= probe) return "descenso";
+    if (els.fuego.getBoundingClientRect().top <= probe) return "fuego";
+    return "hero";
+  }
+
+  function syncChapterMusic() {
+    const nextId = chapterForMusic();
+
+    if (nextId === chapterTrackId) {
+      if (chapterTrack && chapterTrack.audio.paused) {
+        playChapterTrack(chapterTrack);
+      }
+      return;
+    }
+
+    if (chapterTrack) {
+      const prev = chapterTrack;
+      fadeChapterTrack(prev, 0, CHAPTER_FADE_MS, () => {
+        if (chapterTrack !== prev) {
+          prev.audio.pause();
+          prev.audio.currentTime = 0;
+        }
+      });
+    }
+
+    chapterTrackId = nextId;
+    chapterTrack = nextId ? ensureChapterTrack(nextId) : null;
+
+    if (chapterTrack) {
+      playChapterTrack(chapterTrack);
+      fadeChapterTrack(
+        chapterTrack,
+        musicVolumeFor(nextId),
+        CHAPTER_FADE_MS,
+      );
+    }
+  }
 
   /* ------------------------------------------------------------
      Interfaz: capítulo activo y enlaces internos
@@ -156,7 +282,8 @@
 
   /* ============================================================
      TELÓN DE APERTURA (en cada visita)
-     Se abre con animación al pulsar en cualquier punto de la pantalla o con el botón.
+     Solo se abre al pulsar el botón «Abrir el telón». Mientras siga cerrado
+     suena en loop la canción del telón.
      ============================================================ */
 
   function initCurtain() {
@@ -191,11 +318,78 @@
     let finished = false;
     let fallbackTimer = 0;
 
+    /* ----- Música del telón (loop mientras el telón siga sin abrir) ----- */
+    const curtainSong = new Audio(MUSIC.curtain);
+    curtainSong.loop = true;
+    curtainSong.preload = "auto";
+    curtainSong.volume = MUSIC.curtainVolume;
+    let fadeFrame = 0;
+    let fadingOut = false;
+
+    function removeGestureRetry() {
+      doc.removeEventListener("pointerdown", retryOnGesture, true);
+      doc.removeEventListener("touchstart", retryOnGesture, true);
+      doc.removeEventListener("keydown", retryOnGesture, true);
+    }
+
+    function retryOnGesture() {
+      if (opening || finished) return;
+      const attempt = curtainSong.play();
+      if (attempt && typeof attempt.then === "function") {
+        attempt.then(removeGestureRetry).catch(() => {});
+      } else {
+        removeGestureRetry();
+      }
+    }
+
+    function startCurtainSong() {
+      if (opening || finished) return;
+      const attempt = curtainSong.play();
+      if (!attempt || typeof attempt.then !== "function") return;
+      attempt.catch(() => {
+        if (opening || finished) return;
+        // Autoplay bloqueado: reintentamos con el primer gesto del usuario.
+        doc.addEventListener("pointerdown", retryOnGesture, true);
+        doc.addEventListener("touchstart", retryOnGesture, true);
+        doc.addEventListener("keydown", retryOnGesture, true);
+      });
+    }
+
+    function fadeOutCurtainSong(ms = 1100) {
+      if (fadingOut || curtainSong.paused) return;
+      fadingOut = true;
+      const from = curtainSong.volume;
+      const started = performance.now();
+      const step = (now) => {
+        const t = clamp((now - started) / ms, 0, 1);
+        curtainSong.volume = from * (1 - t);
+        if (t < 1) {
+          fadeFrame = window.requestAnimationFrame(step);
+        } else {
+          curtainSong.pause();
+          curtainSong.currentTime = 0;
+          curtainSong.volume = MUSIC.curtainVolume;
+          fadingOut = false;
+        }
+      };
+      fadeFrame = window.requestAnimationFrame(step);
+    }
+
+    function stopCurtainSongNow() {
+      window.cancelAnimationFrame(fadeFrame);
+      fadingOut = false;
+      curtainSong.pause();
+      curtainSong.currentTime = 0;
+      curtainSong.volume = MUSIC.curtainVolume;
+    }
+
     function finish() {
       if (finished) return;
       finished = true;
       curtainPending = false;
       window.clearTimeout(fallbackTimer);
+      removeGestureRetry();
+      stopCurtainSongNow();
 
       html.classList.remove("curtain-locked");
       html.classList.add("curtain-seen");
@@ -203,14 +397,13 @@
 
       curtain.setAttribute("aria-hidden", "true");
       inertTargets.forEach((el) => el.removeAttribute("inert"));
-      curtain.removeEventListener("click", open);
-      curtain.removeEventListener("keydown", onKeyDown);
       if (rightLeaf) rightLeaf.removeEventListener("animationend", onLeafEnd);
 
       // Al liberar el scroll cambian las medidas: recalcular la narrativa.
       if (hasGSAP) window.ScrollTrigger.refresh();
       measureAnchors();
       if (reduced) staticUpdate();
+      syncChapterMusic();
 
       const target = els.experience;
       if (target) {
@@ -230,6 +423,9 @@
       curtain.classList.add("is-opening");
       if (button) button.disabled = true;
 
+      removeGestureRetry();
+      fadeOutCurtainSong();
+
       // La portada espera esta señal para hacer su entrada cuando ya se ve.
       doc.dispatchEvent(new CustomEvent("walpurgis:curtain-open"));
 
@@ -240,23 +436,17 @@
       fallbackTimer = window.setTimeout(finish, CURTAIN_FALLBACK_MS);
     }
 
-    function onKeyDown(event) {
-      if (event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar")
-        return;
-      // El botón ya genera su propio clic con el teclado.
-      if (event.target === button) return;
-      event.preventDefault();
-      open();
-    }
-
     function onLeafEnd(event) {
-      if (event.target === rightLeaf && event.animationName === "curtainOpenRight") {
+      if (
+        event.target === rightLeaf &&
+        event.animationName === "curtainOpenRight"
+      ) {
         finish();
       }
     }
 
-    curtain.addEventListener("click", open);
-    curtain.addEventListener("keydown", onKeyDown);
+    // Único punto de apertura: el botón «Abrir el telón» (también con Enter/Espacio).
+    if (button) button.addEventListener("click", open);
     if (rightLeaf) rightLeaf.addEventListener("animationend", onLeafEnd);
 
     if (button) {
@@ -264,6 +454,8 @@
         if (!opening && !finished) button.focus({ preventScroll: true });
       });
     }
+
+    startCurtainSong();
 
     return true;
   }
@@ -897,8 +1089,7 @@
           ox: rand(-0.06, 0.06),
           oy: rand(-0.11, 0.12),
           dx: Math.cos(angle) * rand(0.025, 0.12) * reach - 0.022,
-          dy:
-            Math.sin(angle) * rand(0.02, 0.085) * reach - rand(0.035, 0.11),
+          dy: Math.sin(angle) * rand(0.02, 0.085) * reach - rand(0.035, 0.11),
           delay,
           dur,
           size: (feather ? rand(24, 46) : rand(9, 26)) * scale,
@@ -1253,8 +1444,7 @@
       const fade = Math.sin(Math.PI * q);
       const drift = Math.sin(t * m.swayFreq + m.phase) * m.sway * e;
       const x = (sigilAnchor.x + m.ox + m.dx * e + drift) * cw;
-      const y =
-        (sigilAnchor.y + m.oy + m.dy * e - m.sway * 0.8 * e * e) * ch;
+      const y = (sigilAnchor.y + m.oy + m.dy * e - m.sway * 0.8 * e * e) * ch;
 
       if (m.kind === 0) {
         const tw = 0.66 + 0.34 * Math.sin(t * m.flick + m.phase);
@@ -1474,11 +1664,9 @@
         .to(".scroll-cue", { autoAlpha: 0.98, y: 0, duration: 0.9 }, 1.02);
 
       if (curtainPending) {
-        doc.addEventListener(
-          "walpurgis:curtain-open",
-          () => heroIntro.play(),
-          { once: true },
-        );
+        doc.addEventListener("walpurgis:curtain-open", () => heroIntro.play(), {
+          once: true,
+        });
       }
 
       // La portada se despide con un leve parallax al hacer scroll.
@@ -1517,7 +1705,10 @@
       if (els.descenso.getBoundingClientRect().top <= probe) return 1;
       return 0;
     };
-    const syncChapter = () => setChapter(chapterForScroll());
+    const syncChapter = () => {
+      setChapter(chapterForScroll());
+      syncChapterMusic();
+    };
 
     ScrollTrigger.create({
       trigger: els.experience,
@@ -2035,6 +2226,7 @@
       if (gemaTop <= vh * 0.52) idx = 2;
       else if (descTop <= vh * 0.52) idx = 1;
       setChapter(idx, true);
+      syncChapterMusic();
     };
 
     const request = () => {

@@ -21,9 +21,20 @@ sigue siendo legible.
 
 En cada visita aparece un telón de terciopelo azul índigo con paños laterales, una banda
 horizontal de puntilla pasacintas atravesada por una cinta blanca y un panel central de crochet
-calado. Se abre con una animación de apertura al pulsar en cualquier punto de la pantalla o con el
-botón **Abrir el telón** (también con `Enter` o `Espacio`): primero las hojas se recogen un
-instante, después se descorren con peso, entra un destello de luz y la portada inicia su entrada.
+calado. Solo se abre al pulsar el botón **Abrir el telón** (también con `Enter` o `Espacio`
+sobre él): primero las hojas se recogen un instante, después se descorren con peso, entra un
+destello de luz y la portada inicia su entrada. Mientras el telón sigue cerrado suena en loop
+`media/Amusement Park (NieRAutomata Original Soundtrack)【Audio】.mp3`; al abrirlo, la canción
+se desvanece. Si el navegador bloquea el autoplay, la música arranca con el primer gesto del
+usuario sobre la página.
+
+La portada (la pantalla entre el telón y el capítulo I) tiene su propia canción en loop:
+`media/黑点 藤澤慶昌.mp3`, que empieza al abrirse el telón y se funde con la del capítulo I
+al hacer scroll. Cada capítulo tiene su canción en loop (configurada en `MUSIC.chapters` dentro
+de `app.js`): el capítulo I («El fuego») usa
+`media/Madoka Magica Walpurgis Kaiten Wasu theme.mp3`, que empieza al entrar en la sección y
+se desvanece al salir de ella. Los volúmenes se ajustan en `curtainVolume`, `heroVolume` y
+`chapterVolume`.
 
 No se guarda ningún estado entre visitas: al recargar o volver a abrir la página el telón vuelve
 a mostrarse siempre. Las animaciones se fuerzan por defecto aunque el navegador pida movimiento
