@@ -44,20 +44,96 @@
   let curtainPending = false;
 
   // Canciones (todas en loop). Para añadir otro capítulo, escribe su id
-  // ("fuego", "descenso" o "gema") con la ruta de su canción.
+  // ("caida", "calma" o "esperanza") con la ruta de su canción.
   const MUSIC = {
     curtain:
       "media/Amusement Park (NieRAutomata Original Soundtrack)【Audio】.mp3",
     // Portada: la pantalla que queda entre el telón y el capítulo I.
     hero: "media/黑点 藤澤慶昌.mp3",
     chapters: {
-      fuego: "media/Madoka Magica Walpurgis Kaiten Wasu theme.mp3",
+      caida: "media/Sis Puella Magica!.mp3",
+      calma: "media/The Museum.mp3",
+      esperanza:
+        "media/Sis puella magica!Yuki Kajiura [Music Box] (Anime Puella Magi Madoka Magica Insert Song).mp3",
     },
-    // Volumen de 0 (silencio) a 1 (máximo).
-    curtainVolume: 0.5,
-    heroVolume: 0.5,
-    chapterVolume: 0.5,
+    // Volumen general del medidor de la gema (0 = silencio, 1 = máximo).
+    masterVolume: 0.5,
+    // Ganancia relativa de cada pista respecto al volumen general.
+    curtainVolume: 1,
+    heroVolume: 1,
+    chapterVolume: 1,
   };
+
+  /* ------------------------------------------------------------
+     Volumen general y pistas de música
+     ------------------------------------------------------------ */
+
+  const MUSIC_STORAGE_KEY = "walpurgis:music";
+  let masterVolume = MUSIC.masterVolume;
+  let masterMuted = false;
+
+  try {
+    const saved = JSON.parse(
+      window.localStorage.getItem(MUSIC_STORAGE_KEY) || "null",
+    );
+    if (saved && typeof saved.volume === "number") {
+      masterVolume = clamp(saved.volume, 0, 1);
+    }
+    if (saved && typeof saved.muted === "boolean") {
+      masterMuted = saved.muted;
+    }
+  } catch (error) {
+    // Sin almacenamiento (o datos corruptos): se usan los valores por defecto.
+  }
+
+  const musicTracks = new Set();
+
+  function createMusicTrack(src, gain = 1) {
+    if (!src || typeof Audio === "undefined") return null;
+    const audio = new Audio(src);
+    audio.loop = true;
+    audio.preload = "auto";
+    audio.volume = 0;
+    const track = { audio, gain, level: 0, fadeFrame: 0 };
+    musicTracks.add(track);
+    return track;
+  }
+
+  function applyTrackVolume(track) {
+    if (!track) return;
+    track.audio.volume = masterMuted
+      ? 0
+      : clamp(track.gain * track.level * masterVolume, 0, 1);
+  }
+
+  function applyMusicVolume() {
+    musicTracks.forEach(applyTrackVolume);
+  }
+
+  function fadeMusicTrack(track, targetLevel, ms, onDone) {
+    if (!track) return;
+    window.cancelAnimationFrame(track.fadeFrame);
+    const from = track.level;
+    if (ms <= 0) {
+      track.level = targetLevel;
+      applyTrackVolume(track);
+      if (onDone) onDone();
+      return;
+    }
+    const started = performance.now();
+    const step = (now) => {
+      const t = clamp((now - started) / ms, 0, 1);
+      track.level = from + (targetLevel - from) * t;
+      applyTrackVolume(track);
+      if (t < 1) {
+        track.fadeFrame = window.requestAnimationFrame(step);
+      } else {
+        track.fadeFrame = 0;
+        if (onDone) onDone();
+      }
+    };
+    track.fadeFrame = window.requestAnimationFrame(step);
+  }
 
   /* ------------------------------------------------------------
      Referencias del DOM
@@ -66,9 +142,9 @@
   const els = {
     experience: $(".experience"),
     hero: $(".hero"),
-    fuego: $("#fuego"),
-    descenso: $("#descenso"),
-    gema: $("#gema"),
+    caida: $("#caida"),
+    calma: $("#calma"),
+    esperanza: $("#esperanza"),
     finale: $(".finale"),
     gem: $("#gem"),
     fire: $("#fire"),
@@ -77,6 +153,17 @@
     pure: $(".sigil__pure"),
     bloom: $(".sigil__bloom"),
     rings: $$(".sigil__ring"),
+    calmaGem: $("#calmaGem"),
+    calmaGemFadeTarget: $(
+      "#calma .beat:last-of-type .beat__inner > p:first-child",
+    ),
+    calmaGemLiquid: $(".calma-gem__liquid-fill"),
+    calmaGemSurface: $(".calma-gem__surface-shadow"),
+    calmaGemSurfaceGlint: $(".calma-gem__surface-glint"),
+    calmaGemDroplets: $$(".calma-gem__droplet"),
+    calmaGemCore: $(".calma-gem .cg-core"),
+    calmaGemShine: $(".calma-gem .cg-shine"),
+
     progressBar: $("#progressBar"),
     chapterNow: $("#chapterNow"),
     chapterNum: $("#chapterNum"),
@@ -86,10 +173,104 @@
   };
 
   const CHAPTERS = [
-    { id: "fuego", num: "I", name: "El fuego" },
-    { id: "descenso", num: "II", name: "El descenso" },
-    { id: "gema", num: "III", name: "La gema" },
+    { id: "caida", num: "I", name: "La caída" },
+    { id: "calma", num: "II", name: "La calma" },
+    { id: "esperanza", num: "III", name: "La esperanza" },
   ];
+
+  function renderCalmaGem(active) {
+    if (!els.calmaGem) return;
+
+    const vh = window.innerHeight || 1;
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    const sectionTop = els.calma.getBoundingClientRect().top + scrollY;
+    const targetTop = els.calmaGemFadeTarget
+      ? els.calmaGemFadeTarget.getBoundingClientRect().top + scrollY
+      : els.esperanza.getBoundingClientRect().top + scrollY;
+    const hopeTop = els.esperanza.getBoundingClientRect().top + scrollY;
+    const startY = sectionTop - vh * 0.88;
+    const fadeEndY = Math.max(targetTop + vh * 0.8, hopeTop - vh * 0.15);
+    const fadeInEndY = Math.max(startY + 1, targetTop - vh * 0.8);
+    const p = clamp((scrollY - startY) / Math.max(1, targetTop - startY), 0, 1);
+    const reveal = smoothstep(0, 0.84, p);
+    const fadeIn = smoothstep(startY, fadeInEndY, scrollY);
+    const fadeOut = smoothstep(targetTop, fadeEndY, scrollY);
+    const gemOpacity = (0.1 + fadeIn * 0.9) * (1 - fadeOut);
+
+    els.calmaGem.style.visibility = active ? "visible" : "hidden";
+    els.calmaGem.style.opacity = String(active ? gemOpacity : 0);
+
+    // El borde líquido baja de la punta hacia la base, con una ondulación suave.
+    const baseY = 106 + reveal * 338;
+    const phase = p * 13;
+    const points = Array.from({ length: 8 }, (_, i) => {
+      const x = 186 + i * (228 / 7);
+      const y =
+        baseY +
+        Math.sin(x * 0.052 + phase) * 5.2 +
+        Math.sin(x * 0.097 - phase * 0.72) * 2.1;
+      return { x, y };
+    });
+
+    const makeSurfacePath = (offsetY = 0) => {
+      const linePoints = points.map(({ x, y }) => ({ x, y: y + offsetY }));
+      let path = `M ${linePoints[0].x.toFixed(1)} ${linePoints[0].y.toFixed(1)}`;
+      for (let i = 0; i < linePoints.length - 1; i += 1) {
+        const previous = linePoints[Math.max(0, i - 1)];
+        const start = linePoints[i];
+        const end = linePoints[i + 1];
+        const next = linePoints[Math.min(linePoints.length - 1, i + 2)];
+        const span = end.x - start.x;
+        const c1x = start.x + span / 3;
+        const c2x = end.x - span / 3;
+        const c1y = start.y + (end.y - previous.y) / 6;
+        const c2y = end.y - (next.y - start.y) / 6;
+        path += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
+      }
+      return path;
+    };
+
+    const surfacePath = makeSurfacePath();
+
+    const fillPath = `${surfacePath} L 414 470 L 186 470 Z`;
+    if (els.calmaGemLiquid) els.calmaGemLiquid.setAttribute("d", fillPath);
+    if (els.calmaGemSurface) els.calmaGemSurface.setAttribute("d", surfacePath);
+    if (els.calmaGemSurfaceGlint) {
+      els.calmaGemSurfaceGlint.setAttribute("d", makeSurfacePath(-3.2));
+      els.calmaGemSurfaceGlint.style.opacity = String(
+        0.36 + Math.sin(phase * 0.6) * 0.12,
+      );
+    }
+
+    els.calmaGemDroplets.forEach((particle, i) => {
+      const x = Number(particle.dataset.x || particle.getAttribute("cx"));
+      const y =
+        baseY +
+        Math.sin(x * 0.052 + phase) * 5.2 +
+        Math.sin(x * 0.097 - phase * 0.72) * 2.1;
+      particle.setAttribute("cy", String(y.toFixed(1)));
+      particle.style.opacity = String(
+        0.52 + (Math.sin(phase + i * 1.7) + 1) * 0.2,
+      );
+    });
+
+    // Amplía el barrido a casi todo el recorrido de limpieza para que se perciba
+    // como un reflejo continuo y pausado, no como un destello de unos instantes.
+    const shinePass = smoothstep(0.12, 0.82, p);
+    if (els.calmaGemShine) {
+      els.calmaGemShine.setAttribute(
+        "transform",
+        `translate(${-420 + shinePass * 940} 0)`,
+      );
+      els.calmaGemShine.style.opacity = String(
+        smoothstep(0.08, 0.18, p) * (1 - smoothstep(0.82, 0.94, p)),
+      );
+    }
+    if (els.calmaGemCore) {
+      const corePulse = smoothstep(0.78, 0.9, p) * (1 - smoothstep(0.95, 1, p));
+      els.calmaGemCore.style.opacity = String(0.52 + corePulse * 0.48);
+    }
+  }
 
   /* ------------------------------------------------------------
      Música de las pantallas: portada y capítulos
@@ -112,33 +293,10 @@
 
   function ensureChapterTrack(id) {
     if (chapterTracks.has(id)) return chapterTracks.get(id);
-    const src = musicSrcFor(id);
-    if (!src || typeof Audio === "undefined") return null;
-    const audio = new Audio(src);
-    audio.loop = true;
-    audio.preload = "auto";
-    audio.volume = 0;
-    const track = { audio, fadeFrame: 0 };
+    const track = createMusicTrack(musicSrcFor(id), musicVolumeFor(id));
+    if (!track) return null;
     chapterTracks.set(id, track);
     return track;
-  }
-
-  function fadeChapterTrack(track, target, ms, onDone) {
-    window.cancelAnimationFrame(track.fadeFrame);
-    const { audio } = track;
-    const from = audio.volume;
-    const started = performance.now();
-    const step = (now) => {
-      const t = clamp((now - started) / ms, 0, 1);
-      audio.volume = clamp(from + (target - from) * t, 0, 1);
-      if (t < 1) {
-        track.fadeFrame = window.requestAnimationFrame(step);
-      } else {
-        track.fadeFrame = 0;
-        if (onDone) onDone();
-      }
-    };
-    track.fadeFrame = window.requestAnimationFrame(step);
   }
 
   function playChapterTrack(track) {
@@ -162,9 +320,9 @@
   function chapterForMusic() {
     if (curtainPending) return null;
     const probe = (window.innerHeight || 1) * 0.52;
-    if (els.gema.getBoundingClientRect().top <= probe) return "gema";
-    if (els.descenso.getBoundingClientRect().top <= probe) return "descenso";
-    if (els.fuego.getBoundingClientRect().top <= probe) return "fuego";
+    if (els.esperanza.getBoundingClientRect().top <= probe) return "esperanza";
+    if (els.calma.getBoundingClientRect().top <= probe) return "calma";
+    if (els.caida.getBoundingClientRect().top <= probe) return "caida";
     return "hero";
   }
 
@@ -180,7 +338,7 @@
 
     if (chapterTrack) {
       const prev = chapterTrack;
-      fadeChapterTrack(prev, 0, CHAPTER_FADE_MS, () => {
+      fadeMusicTrack(prev, 0, CHAPTER_FADE_MS, () => {
         if (chapterTrack !== prev) {
           prev.audio.pause();
           prev.audio.currentTime = 0;
@@ -193,11 +351,7 @@
 
     if (chapterTrack) {
       playChapterTrack(chapterTrack);
-      fadeChapterTrack(
-        chapterTrack,
-        musicVolumeFor(nextId),
-        CHAPTER_FADE_MS,
-      );
+      fadeMusicTrack(chapterTrack, 1, CHAPTER_FADE_MS);
     }
   }
 
@@ -298,7 +452,9 @@
 
     const button = $("#curtainOpen", curtain);
     const rightLeaf = $(".curtain__leaf--right", curtain);
-    const inertTargets = $$("body > :not(#curtain):not(script):not(noscript)");
+    const inertTargets = $$(
+      "body > :not(#curtain):not(#volumeControl):not(#readableToggle):not(script):not(noscript)",
+    );
 
     // Al ocultar la barra de scroll el viewport se ensancha: compensamos ese hueco
     // en el body para que la carta no dé un salto al abrirse el telón.
@@ -319,12 +475,7 @@
     let fallbackTimer = 0;
 
     /* ----- Música del telón (loop mientras el telón siga sin abrir) ----- */
-    const curtainSong = new Audio(MUSIC.curtain);
-    curtainSong.loop = true;
-    curtainSong.preload = "auto";
-    curtainSong.volume = MUSIC.curtainVolume;
-    let fadeFrame = 0;
-    let fadingOut = false;
+    const curtainTrack = createMusicTrack(MUSIC.curtain, MUSIC.curtainVolume);
 
     function removeGestureRetry() {
       doc.removeEventListener("pointerdown", retryOnGesture, true);
@@ -333,8 +484,8 @@
     }
 
     function retryOnGesture() {
-      if (opening || finished) return;
-      const attempt = curtainSong.play();
+      if (opening || finished || !curtainTrack) return;
+      const attempt = curtainTrack.audio.play();
       if (attempt && typeof attempt.then === "function") {
         attempt.then(removeGestureRetry).catch(() => {});
       } else {
@@ -343,8 +494,10 @@
     }
 
     function startCurtainSong() {
-      if (opening || finished) return;
-      const attempt = curtainSong.play();
+      if (opening || finished || !curtainTrack) return;
+      curtainTrack.level = 1;
+      applyTrackVolume(curtainTrack);
+      const attempt = curtainTrack.audio.play();
       if (!attempt || typeof attempt.then !== "function") return;
       attempt.catch(() => {
         if (opening || finished) return;
@@ -356,31 +509,21 @@
     }
 
     function fadeOutCurtainSong(ms = 1100) {
-      if (fadingOut || curtainSong.paused) return;
-      fadingOut = true;
-      const from = curtainSong.volume;
-      const started = performance.now();
-      const step = (now) => {
-        const t = clamp((now - started) / ms, 0, 1);
-        curtainSong.volume = from * (1 - t);
-        if (t < 1) {
-          fadeFrame = window.requestAnimationFrame(step);
-        } else {
-          curtainSong.pause();
-          curtainSong.currentTime = 0;
-          curtainSong.volume = MUSIC.curtainVolume;
-          fadingOut = false;
-        }
-      };
-      fadeFrame = window.requestAnimationFrame(step);
+      if (!curtainTrack || curtainTrack.audio.paused) return;
+      fadeMusicTrack(curtainTrack, 0, ms, () => {
+        curtainTrack.audio.pause();
+        curtainTrack.audio.currentTime = 0;
+      });
     }
 
     function stopCurtainSongNow() {
-      window.cancelAnimationFrame(fadeFrame);
-      fadingOut = false;
-      curtainSong.pause();
-      curtainSong.currentTime = 0;
-      curtainSong.volume = MUSIC.curtainVolume;
+      if (!curtainTrack) return;
+      window.cancelAnimationFrame(curtainTrack.fadeFrame);
+      curtainTrack.fadeFrame = 0;
+      curtainTrack.level = 0;
+      curtainTrack.audio.pause();
+      curtainTrack.audio.currentTime = 0;
+      applyTrackVolume(curtainTrack);
     }
 
     function finish() {
@@ -458,6 +601,135 @@
     startCurtainSong();
 
     return true;
+  }
+
+  /* ============================================================
+     MEDIDOR DE VOLUMEN: LA GEMA DEL ALMA
+     Controla el volumen general de todas las canciones (telón, portada
+     y capítulos) y recuerda el ajuste entre visitas.
+     ============================================================ */
+
+  function initVolumeControl() {
+    const control = $("#volumeControl");
+    const toggle = $("#volumeToggle");
+    const range = $("#volumeRange");
+    if (!control || !range) return;
+
+    function persist() {
+      try {
+        window.localStorage.setItem(
+          MUSIC_STORAGE_KEY,
+          JSON.stringify({ volume: masterVolume, muted: masterMuted }),
+        );
+      } catch (error) {
+        // Sin almacenamiento disponible: el ajuste dura solo esta visita.
+      }
+    }
+
+    function render() {
+      const pct = Math.round(masterVolume * 100);
+      range.value = String(pct);
+      range.style.setProperty("--fill", `${pct}%`);
+      range.setAttribute(
+        "aria-valuetext",
+        masterMuted ? "Silenciado" : `${pct}%`,
+      );
+      control.style.setProperty(
+        "--vol",
+        String(masterMuted ? 0 : masterVolume),
+      );
+      control.classList.toggle("is-muted", masterMuted);
+      if (toggle) {
+        toggle.setAttribute("aria-pressed", String(masterMuted));
+        toggle.setAttribute(
+          "aria-label",
+          masterMuted ? "Activar música" : "Silenciar música",
+        );
+        toggle.title = masterMuted
+          ? "Gema del alma · activar música"
+          : "Gema del alma · silenciar música";
+      }
+    }
+
+    range.addEventListener("input", () => {
+      masterVolume = clamp(Number(range.value) / 100, 0, 1);
+      if (masterVolume > 0) masterMuted = false;
+      applyMusicVolume();
+      render();
+      persist();
+    });
+
+    if (toggle) {
+      toggle.addEventListener("click", () => {
+        masterMuted = !masterMuted;
+        applyMusicVolume();
+        render();
+        persist();
+      });
+    }
+
+    render();
+  }
+
+  /* ============================================================
+     BOTÓN DE LECTURA PARA DISLEXIA
+     Activa OpenDyslexic en todo el texto de la carta, recuerda la
+     preferencia entre visitas y recalcula la narrativa al cambiar
+     la tipografía (las alturas de los bloques cambian).
+     ============================================================ */
+
+  const READABILITY_STORAGE_KEY = "walpurgis:dyslexia";
+
+  function initReadability() {
+    const toggle = $("#readableToggle");
+    if (!toggle) return;
+
+    let refreshTimer = 0;
+
+    function refreshLayout() {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        measureAnchors();
+        if (hasGSAP) window.ScrollTrigger.refresh();
+        if (reduced) staticUpdate();
+      }, 80);
+    }
+
+    function syncButton(on) {
+      toggle.setAttribute("aria-pressed", String(on));
+      toggle.title = on
+        ? "Desactivar fuente para dislexia"
+        : "Activar fuente para dislexia";
+    }
+
+    function setMode(on, persist) {
+      html.classList.toggle("is-dyslexia", on);
+      syncButton(on);
+
+      if (persist) {
+        try {
+          window.localStorage.setItem(READABILITY_STORAGE_KEY, on ? "1" : "0");
+        } catch (error) {
+          // Sin almacenamiento: el modo dura solo esta visita.
+        }
+      }
+
+      refreshLayout();
+      if (doc.fonts && doc.fonts.ready) {
+        doc.fonts.ready.then(refreshLayout).catch(() => {});
+      }
+    }
+
+    // El <head> ya aplicó la clase guardada antes de pintar: sincronizamos el botón.
+    syncButton(html.classList.contains("is-dyslexia"));
+
+    toggle.addEventListener("click", () => {
+      setMode(!html.classList.contains("is-dyslexia"), true);
+    });
+
+    if (doc.fonts && doc.fonts.addEventListener) {
+      doc.fonts.addEventListener("loadingdone", refreshLayout);
+    }
   }
 
   /* ============================================================
@@ -1129,21 +1401,21 @@
   }
 
   function measureAnchors() {
-    if (!els.fuego || !els.descenso || !els.gema) return;
+    if (!els.caida || !els.calma || !els.esperanza) return;
     const vh = window.innerHeight || 1;
     const sy = window.scrollY || window.pageYOffset || 0;
     const topOf = (el) => el.getBoundingClientRect().top + sy;
 
-    const fuegoTop = topOf(els.fuego);
-    const fuegoH = els.fuego.offsetHeight;
-    const descTop = topOf(els.descenso);
-    const descH = els.descenso.offsetHeight;
-    const gemaTop = topOf(els.gema);
+    const caidaTop = topOf(els.caida);
+    const caidaH = els.caida.offsetHeight;
+    const calmaTop = topOf(els.calma);
+    const calmaH = els.calma.offsetHeight;
+    const esperanzaTop = topOf(els.esperanza);
 
-    const a1 = Math.max(fuegoTop + fuegoH - vh * 0.6, vh * 0.55);
-    const a2 = Math.max(descTop - vh * 0.2, a1 + vh * 0.3);
-    const a3 = Math.max(descTop + descH * 0.55, a2 + vh * 0.5);
-    const a4 = Math.max(gemaTop - vh * 0.42, a3 + vh * 0.3);
+    const a1 = Math.max(caidaTop + caidaH - vh * 0.6, vh * 0.55);
+    const a2 = Math.max(calmaTop - vh * 0.2, a1 + vh * 0.3);
+    const a3 = Math.max(calmaTop + calmaH * 0.55, a2 + vh * 0.5);
+    const a4 = Math.max(esperanzaTop - vh * 0.42, a3 + vh * 0.3);
 
     anchors = [
       { y: 0, m: 0 },
@@ -1166,9 +1438,9 @@
   }
 
   function purifyForScroll() {
-    if (!els.descenso) return 0;
+    if (!els.calma) return 0;
     const vh = window.innerHeight || 1;
-    const top = els.descenso.getBoundingClientRect().top;
+    const top = els.calma.getBoundingClientRect().top;
     // 0 cuando el descenso asoma al 96 % de la pantalla; 1 cuando llega al 26 %
     return clamp((vh * 0.96 - top) / (vh * 0.7), 0, 1);
   }
@@ -1639,6 +1911,7 @@
       gsap.set(".hero__title-top", { autoAlpha: 0, y: 24 });
       gsap.set(".hero__title-main", { autoAlpha: 0, y: 46, scale: 0.94 });
       gsap.set(".hero__sub", { autoAlpha: 0, y: 22 });
+      gsap.set(".hero__note", { autoAlpha: 0, y: 16 });
       gsap.set(".hero__chapters", { autoAlpha: 0, y: 16 });
       gsap.set(".scroll-cue", { xPercent: -50, autoAlpha: 0, y: 14 });
 
@@ -1660,6 +1933,7 @@
           0.36,
         )
         .to(".hero__sub", { autoAlpha: 1, y: 0, duration: 1 }, 0.76)
+        .to(".hero__note", { autoAlpha: 1, y: 0, duration: 0.9 }, 0.86)
         .to(".hero__chapters", { autoAlpha: 1, y: 0, duration: 0.9 }, 0.9)
         .to(".scroll-cue", { autoAlpha: 0.98, y: 0, duration: 0.9 }, 1.02);
 
@@ -1701,8 +1975,8 @@
        para que también sea correcto tras saltos, giros de rueda muy rápidos o "volver arriba". */
     const chapterForScroll = () => {
       const probe = (window.innerHeight || 1) * 0.52;
-      if (els.gema.getBoundingClientRect().top <= probe) return 2;
-      if (els.descenso.getBoundingClientRect().top <= probe) return 1;
+      if (els.esperanza.getBoundingClientRect().top <= probe) return 2;
+      if (els.calma.getBoundingClientRect().top <= probe) return 1;
       return 0;
     };
     const syncChapter = () => {
@@ -1841,7 +2115,7 @@
         ease: "none",
         duration: 1,
         transformOrigin: "50% 100%",
-        scrollTrigger: cfg(els.fuego, "top 75%", "bottom 55%", 0.6),
+        scrollTrigger: cfg(els.caida, "top 75%", "bottom 55%", 0.6),
       },
     );
 
@@ -1854,7 +2128,7 @@
         ease: "none",
         duration: 1,
         immediateRender: false,
-        scrollTrigger: cfg(els.descenso, "top 90%", "top 24%", 0.5),
+        scrollTrigger: cfg(els.calma, "top 90%", "top 24%", 0.5),
       },
     );
 
@@ -1893,7 +2167,7 @@
         duration: 1,
         immediateRender: false,
         transformOrigin: "50% 50%",
-        scrollTrigger: cfg(els.fuego, "top 75%", "bottom 50%", 0.6),
+        scrollTrigger: cfg(els.caida, "top 75%", "bottom 50%", 0.6),
       },
     );
 
@@ -1904,7 +2178,7 @@
     if (els.pure) {
       const purifyTl = gsap.timeline({
         scrollTrigger: {
-          trigger: els.descenso,
+          trigger: els.calma,
           start: "top 96%",
           end: "top 26%",
           scrub: reduced ? true : 0.5,
@@ -1964,7 +2238,35 @@
         yPercent: 8,
         ease: "none",
         duration: 1,
-        scrollTrigger: cfg(els.descenso, "top 88%", "top 28%", 0.5),
+        scrollTrigger: cfg(els.calma, "top 88%", "top 28%", 0.5),
+      });
+    }
+
+    /* ----- Gema del alma: el líquido baja por la piedra en La calma -----
+       La gema entra al 10% de opacidad y gana presencia mientras el rosado
+       desplaza la sombra desde la punta hasta la base. */
+    if (els.calmaGem && els.calmaGemLiquid) {
+      renderCalmaGem(false);
+      ScrollTrigger.create({
+        trigger: els.calma,
+        start: "top 88%",
+        end: () => {
+          const vh = window.innerHeight || 1;
+          const scrollY = window.scrollY || window.pageYOffset || 0;
+          const targetTop = els.calmaGemFadeTarget
+            ? els.calmaGemFadeTarget.getBoundingClientRect().top + scrollY
+            : els.esperanza.getBoundingClientRect().top + scrollY;
+          const hopeTop = els.esperanza.getBoundingClientRect().top + scrollY;
+          return Math.max(targetTop + vh * 0.8, hopeTop - vh * 0.15);
+        },
+        scrub: true,
+        invalidateOnRefresh: true,
+        onEnter: () => renderCalmaGem(true),
+        onEnterBack: () => renderCalmaGem(true),
+        onUpdate: () => renderCalmaGem(true),
+        onLeave: () => renderCalmaGem(false),
+        onLeaveBack: () => renderCalmaGem(false),
+        onRefresh: (self) => renderCalmaGem(self.isActive),
       });
     }
 
@@ -1977,7 +2279,7 @@
         ease: "none",
         duration: 1,
         immediateRender: false,
-        scrollTrigger: cfg(els.descenso, "top 90%", "top 24%", 0.6),
+        scrollTrigger: cfg(els.calma, "top 90%", "top 24%", 0.6),
       },
     );
 
@@ -1989,7 +2291,7 @@
         ease: "none",
         duration: 1,
         immediateRender: false,
-        scrollTrigger: cfg(els.descenso, "top 28%", "bottom 58%", 0.6),
+        scrollTrigger: cfg(els.calma, "top 28%", "bottom 58%", 0.6),
       },
     );
 
@@ -2002,12 +2304,12 @@
         ease: "none",
         duration: 1,
         immediateRender: false,
-        scrollTrigger: cfg(els.gema, "top 92%", "top 46%", 0.7),
+        scrollTrigger: cfg(els.esperanza, "top 92%", "top 46%", 0.7),
       },
     );
 
     ScrollTrigger.create({
-      trigger: els.gema,
+      trigger: els.esperanza,
       // A media transición del amanecer (~50 % de la capa clara) la interfaz cambia a tinta oscura
       start: "top 69%",
       end: "bottom top",
@@ -2075,7 +2377,7 @@
         ".signature",
         ".back-to-top",
       ]
-        .map((sel) => $(sel, els.finale))
+        .flatMap((sel) => $$(sel, els.finale))
         .filter(Boolean);
 
       if (copyBits.length) {
@@ -2214,17 +2516,29 @@
 
       els.progressBar.style.transform = `scaleX(${clamp(s / max, 0, 1)})`;
 
-      const descTop = els.descenso.getBoundingClientRect().top;
-      const gemaTop = els.gema.getBoundingClientRect().top;
+      const calmaTop = els.calma.getBoundingClientRect().top;
+      const esperanzaTop = els.esperanza.getBoundingClientRect().top;
 
-      body.classList.toggle("is-dusk", descTop <= vh * 0.56);
+      // Estado equivalente al ScrollTrigger: el respaldo también sigue el texto final.
+      if (els.calmaGem && els.calmaGemLiquid) {
+        const startY = els.calma.getBoundingClientRect().top + s - vh * 0.88;
+        const targetTop = els.calmaGemFadeTarget
+          ? els.calmaGemFadeTarget.getBoundingClientRect().top + s
+          : els.esperanza.getBoundingClientRect().top + s;
+        const hopeTop = els.esperanza.getBoundingClientRect().top + s;
+        const endY = Math.max(targetTop + vh * 0.8, hopeTop - vh * 0.15);
+        const active = s >= startY && s <= endY;
+        renderCalmaGem(active);
+      }
+
+      body.classList.toggle("is-dusk", calmaTop <= vh * 0.56);
       // La capa clara empieza a fundirse antes; la interfaz cambia cuando ya hay luz suficiente.
-      body.classList.toggle("is-dawn-bg", gemaTop <= vh * 0.94);
-      body.classList.toggle("is-dawn", gemaTop <= vh * 0.62);
+      body.classList.toggle("is-dawn-bg", esperanzaTop <= vh * 0.94);
+      body.classList.toggle("is-dawn", esperanzaTop <= vh * 0.62);
 
       let idx = 0;
-      if (gemaTop <= vh * 0.52) idx = 2;
-      else if (descTop <= vh * 0.52) idx = 1;
+      if (esperanzaTop <= vh * 0.52) idx = 2;
+      else if (calmaTop <= vh * 0.52) idx = 1;
       setChapter(idx, true);
       syncChapterMusic();
     };
@@ -2251,6 +2565,8 @@
     if (booted) return;
     booted = true;
 
+    initVolumeControl();
+    initReadability();
     initCurtain();
 
     const gsapReady = initAnimations();
